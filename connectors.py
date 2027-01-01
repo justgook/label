@@ -78,7 +78,37 @@ def kk(n, angled):
     wall += rect(0, 7, w, 8) + rect(4, 10, w-8, 3)
     return (20 if angled else 18, side), (w, wall)
 
+def sm_housing(n, male):
+    """JST SM, identified by the metal contact. See JST's SM housing drawings."""
+    if male:
+        # SMR: the pin shroud carries the raised locking arm. Keep a
+        # wide gap underneath so the lever is visible on 6 mm tape.
+        w = min(98, 12*n + 6)
+        face = rect(0, 6, w, 26) + rect(w/2-8, 0, 16, 6)
+        def pin(x, pitch):
+            d = min(9, pitch*.72)
+            return rect(x-d/2, 10, d, 18) + rect(x-d*.21, 17, d*.42, 5)
+        face += row(n, w, pin, 2)
+        side = ('M0 11H8V2H32L36 0H42V6H14V11H21V13H48V30H21V32H0Z'
+                + rect(18, 15, 4, 13) + rect(28, 19, 14, 5))
+        return (w, face), (48, side)
+
+    # SMP: side tabs in the mating face, splayed panel clips in the
+    # second projection. Look down on the shell to see both clips.
+    body = min(84, 10*n + 6)
+    w = body + 12
+    face = rect(6, 0, body, 32) + rect(0, 8, 6, 16) + rect(w-6, 8, 6, 16)
+    def socket(x, pitch):
+        d = min(8, pitch*.65)
+        return rect(x-d/2, 8, d, 11) + rect(x-d*.4, 27, d*.8, 5)
+    face += row(n, w, socket, 8)
+    side = ('M10 0H34V18L39 12V6L44 10V14L34 25V32H10V25L0 14V10L5 6V12L10 18Z'
+            + rect(14, 5, 16, 4) + rect(18, 24, 8, 5))
+    return (w, face), (44, side)
+
 def housing(n, kind, male=False):
+    if kind == 'sm':
+        return sm_housing(n, male)
     dual = kind == 'mf'
     cols = n//2 if dual else n
     w = min(94, (14 if dual else 13)*cols + 8)
@@ -96,11 +126,9 @@ def housing(n, kind, male=False):
             if male:
                 cuts += rect(x-1.6, 11, 3.2, 4) + rect(x-1.6, 22, 3.2, 4)
             return cuts
-        if male:
-            return rect(x-d/2, 10, d, 17) + rect(x-d/5, 16, d*.4, 5)
         return rect(x-d/2, 10, d, 11) + rect(x-d/3, 24, 2*d/3, 4)
     face += row(cols, w, cell, 2)
-    if kind in ('mf','sm'):
+    if dual:
         if male:
             profile = 'M0 7H15V3H25V7H42V32H0Z' + rect(31, 12, 7, 15) + rect(5, 10, 3, 19)
         else:

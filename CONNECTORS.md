@@ -3,6 +3,7 @@
 Choose **Connectors**, pick a family, then choose the part and size. The controls only show options for that part. A four-position JST XH header suggests **XH 4P**. Switching to its housing suggests **XH 4P F**. You can edit either text independently. Hover over the drawing or focus it with Tab to read its name.
 
 - **M** means a male pin or tab. **F** means a female socket or receptacle. This refers to the metal contact. The plastic shell can look like the opposite gender.
+- **JST SM** uses socket housings with two panel clips (SMP, **F**) and pin housings with a raised locking lever (SMR, **M**). The second drawing shows the female shell from above to make both wings visible, and the male shell from the side to show the lever.
 - **CR** marks a loose crimp contact. **RA** means right angle. **MF3** abbreviates Micro-Fit 3.0.
 - **MX1.25** identifies PicoBlade-style 1.25 mm parts. Choose **Molex PicoBlade** for a housing, a straight or right-angle PCB header, or a loose socket contact.
 - **Face** and **Side** select one projection on a paired design. Use **Both** for the pair. A loose contact or lug has one silhouette.

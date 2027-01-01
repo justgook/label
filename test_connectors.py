@@ -32,6 +32,37 @@ class ConnectorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 labels.validate(dict(part='connectors', front=key, text='test', length=35, tape=6))
 
+    def test_sm_housings(self):
+        def path(key, view):
+            return ElementTree.fromstring(vectors.SOURCES[key+'.'+view]).find('.//{*}path').get('d')
+
+        for sex, contact in [('F','Female'), ('M','Male')]:
+            profile = path(f'cx_sm_{sex}_2', 'side')
+            self.assertNotEqual(profile, path(f'cx_mf_{sex}_2', 'side'))
+            for n in range(2,13):
+                key = f'cx_sm_{sex}_{n}'
+                self.assertEqual(labels.CONNECTORS[key]['text'], f'SM {n}P {sex}')
+                self.assertEqual(labels.CONNECTORS[key]['options']['Contact'], contact)
+                self.assertEqual(path(key, 'side'), profile)
+                # Body, two tabs or a single latch, and two details per contact.
+                self.assertEqual(path(key, 'top').count('M'), 1 + (2 if sex=='F' else 1) + 2*n)
+
+    @unittest.skipUnless(vectors.RESVG, 'SVG renderer')
+    def test_sm_locking_features(self):
+        # Check the small printed silhouettes as well as the SVG geometry.
+        for height in (24,32):
+            female = vectors.symbol('cx_sm_F_5.side', height)
+            male = vectors.symbol('cx_sm_M_5.side', height)
+            # A horizontal slice crosses two free clips with a body in between.
+            y = height//3
+            row = [bool(female.getpixel((x,y))) for x in range(female.width)]
+            self.assertEqual(sum(a and not b for a,b in zip(row, [False]+row)), 3)
+            # A vertical slice through the raised lever crosses air before the shell.
+            x = male.width*2//3
+            self.assertTrue(male.getpixel((x,height//8)))
+            self.assertFalse(male.getpixel((x,height//4)))
+            self.assertTrue(male.getpixel((x,height//2)))
+
     def test_picoblade(self):
         self.assertEqual(labels.CONNECTORS['cx_mx_housing_2']['text'], 'MX1.25 2P F')
         self.assertEqual(labels.CONNECTORS['cx_mx_header_2']['text'], 'MX1.25 2P M')
