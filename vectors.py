@@ -24,7 +24,9 @@ def register(key,svg):
 
 def load(file):
     key=KEYS.get(file.stem,file.stem.replace('-','_'))
-    source=file.read_bytes()
+    register_svg(key,file.read_bytes())
+
+def register_svg(key,source):
     register(key,source)
     doc=ET.fromstring(source)
     if {el.get('id') for el in doc if 'data-box' in el.attrib} >= {'top','side'}:

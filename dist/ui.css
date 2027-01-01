@@ -83,7 +83,7 @@ h2{font-size:1.18rem;letter-spacing:-.032em;font-weight:670;gap:9px}
 .count{gap:9px;color:var(--muted);font-weight:500}
 .step.small{width:102px;height:34px;margin:0;color:#171c22;font-size:.94rem;border-radius:8px}
 .step.small button{width:32px}
-#parts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;border-radius:10px;padding:4px;background:#f0f2f4}
+#parts{display:grid;grid-template-columns:1fr .83fr 1.08fr .96fr .96fr 1.3fr;gap:3px;border-radius:10px;padding:4px;background:#f0f2f4}
 #parts button{height:36px;gap:7px;border-radius:7px;font-size:.9rem;color:#606873;letter-spacing:-.01em;border:1px solid transparent;white-space:nowrap}
 #parts svg{width:18px;height:18px}
 #parts button:hover{background:#ffffff80}
@@ -333,11 +333,42 @@ dialog p{font-size:.94rem}
   #parts svg{width:15px}
 }
 @media(max-width:451px){
-  #rows:not(.motion) .rowLabel:has(.segment:not([hidden])) .chosen{display:none}
+  #rows:not(.motion,.connectors) .rowLabel:has(.segment:not([hidden])) .chosen{display:none}
   .segment button{padding:2px 6px}
   .rowLabel{gap:5px;font-size:.87rem}
 }
 @media(max-width:409px){
-  #parts{grid-template-columns:1fr .78fr 1.16fr .98fr 1fr}
   #parts button{font-size:.735rem}
+}
+
+/* Connector controls follow the selected family. The reference tiles stay stable. */
+.connectorFields{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:11px 0 15px}
+.connectorFields label{font-size:.8rem;color:#59616d;font-weight:550;min-width:88px}
+.connectorFields .select{height:34px;margin-top:3px;font-size:.875rem;border-radius:7px;color:#191d22}
+.connectorFields select{line-height:32px;padding:0 26px 0 9px}
+.connectorFields svg{right:7px;width:14px}
+.connectorDetail{align-self:center;color:var(--muted);font-size:.81rem;padding-top:20px}
+.connectors .tileGroup{grid-template-columns:clamp(86px,16cqi,106px) minmax(0,1fr)}
+.connectors .tileGroup .tiles{grid-template-columns:repeat(4,minmax(0,calc(1.95 * var(--size))))}
+@container picker (max-width:535px){
+  .connectors .rowTitle,.connectors .chosen:before{display:none}
+  .connectorFields{gap:7px}
+  .connectorDetail{padding:0;width:100%}
+}
+@container picker (max-width:405px){
+  .connectors .tileGroup{grid-template-columns:minmax(0,1fr)}
+  .connectors .chosen{font-size:.82rem}
+  .connectorFields label{min-width:68px}
+  .connectorFields select{padding:0 19px 0 5px}
+  .connectorFields svg{right:4px}
+}
+@media(min-width:851px) and (max-width:1090px),(max-width:660px){
+  #parts svg{display:none}
+}
+@media(max-width:540px){
+  #parts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #parts button{font-size:.83rem;height:31px}
+}
+@media(min-width:410px) and (max-width:540px){
+  #parts svg{display:block;width:15px}
 }

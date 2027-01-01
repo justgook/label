@@ -1,0 +1,249 @@
+"""Parametric, two-tone SVGs for small parts bins. All drawings have 32 units of height.
+
+The board headers, strips, screw block and ring profiles adapt NopSCADlib by
+Chris Palmer and contributors (GPL-3.0-or-later). See CONNECTORS.md for sources.
+Dimensions are exaggerated to keep openings and pins visible at 180 dpi.
+"""
+from html import escape
+
+def rect(x, y, w, h):
+    return f'M{x:g} {y:g}h{w:g}v{h:g}h{-w:g}Z'
+
+def hole(x, y, r):
+    return f'M{x-r:g} {y:g}a{r:g} {r:g} 0 1 0 {2*r:g} 0a{r:g} {r:g} 0 1 0 {-2*r:g} 0Z'
+
+def row(n, w, draw, margin=4):
+    pitch = (w - 2*margin)/n
+    return ''.join(draw(margin + (i+.5)*pitch, pitch) for i in range(n))
+
+def pins(n, w, start, end=32):
+    def pin(x, pitch):
+        r = min(1.7, pitch*.24)
+        return f'M{x-r:g} {start}H{x+r:g}V{end-1}l{-r:g} 1l{-r:g} -1Z'
+    return row(n, w, pin, 1)
+
+def header(family, n, angled):
+    # The openings in the wall and the ratio of body to tail distinguish XH, PH and ZH.
+    w = min(94, 14*n + 13)
+    frame = rect(0, 0, w, 32) + rect(4, 4, w-8, 24)
+    if family == 'xh':
+        frame += rect(0, 23, 4, 5) + rect(w-4, 23, 4, 5) + rect(w/2-8, 28, 16, 4)
+    elif family == 'ph':
+        frame += rect(0, 16, 4, 6) + rect(w-4, 16, 4, 6) + rect(w/2-6, 28, 12, 4)
+    def post(x, p):
+        d = min(5 if family == 'xh' else 6, p*.55)
+        return rect(x-d/2, 19-d/2, d, d)
+    face = frame + row(n, w, post, 7)
+    body = {'xh':22, 'ph':20, 'zh':18}[family]
+    sw = min(60, 7*n+9)
+    if angled:
+        profile = rect(0, 0, sw, 19) + rect(0, 13, sw-5, 6) + pins(n, sw, 22)
+        profile += rect(0, 19, sw, 3)
+    else:
+        profile = rect(0, 0, sw, body) + pins(n, sw, body)
+    return (w, face), (sw, profile)
+
+def kk(n, angled):
+    w = min(74, 7*n+4)
+    side = 'M0 10H7V0H10V10H18V19H10V32H7V19H3V31H0Z'
+    if angled:
+        side = 'M0 0H19V3H7V8H20V11H7V19H4V32H1V11H0Z'
+    wall = rect(0, 15, w, 8) + pins(n, w, 23)
+    wall += row(n, w, lambda x,p: rect(x-min(1.6,p*.24), 1, min(3.2,p*.48), 6), 1)
+    wall += rect(0, 7, w, 8) + rect(4, 10, w-8, 3)
+    return (20 if angled else 18, side), (w, wall)
+
+def housing(n, kind, male=False):
+    dual = kind == 'mf'
+    cols = n//2 if dual else n
+    w = min(94, (14 if dual else 13)*cols + 8)
+    latch = min(18, w-8)
+    face = rect(0, 5, w, 27) + rect((w-latch)/2, 0, latch, 5)
+    def cell(x, p):
+        d = min(9, p*.65)
+        if dual:
+            # Alternate square and keyed cavities. These are identification marks.
+            def cavity(y, bevel):
+                b = min(2, d/3) if bevel else 0
+                return f'M{x-d/2:g} {y}h{d:g}v{8-b:g}l{-b:g} {b:g}h{-d+2*b:g}l{-b:g} {-b:g}Z'
+            left = x < w/2
+            cuts = cavity(9, left) + cavity(20, not left)
+            if male:
+                cuts += rect(x-1.6, 11, 3.2, 4) + rect(x-1.6, 22, 3.2, 4)
+            return cuts
+        if male:
+            return rect(x-d/2, 10, d, 17) + rect(x-d/5, 16, d*.4, 5)
+        return rect(x-d/2, 10, d, 11) + rect(x-d/3, 24, 2*d/3, 4)
+    face += row(cols, w, cell, 2)
+    if kind in ('mf','sm'):
+        if male:
+            profile = 'M0 7H15V3H25V7H42V32H0Z' + rect(31, 12, 7, 15) + rect(5, 10, 3, 19)
+        else:
+            profile = 'M0 11H9V0H38V4H14V11H27V8H40V32H0Z' + rect(5, 16, 16, 4)
+        sw = 42 if male else 40
+    else:
+        sw = {'xh':32, 'ph':36, 'zh':41, 'kk':34, 'dupont':48}[kind]
+        profile = rect(0, 7, sw, 25) + rect(6, 13, sw-13, 6)
+        profile += rect(6, 0, sw//2, 7) if kind != 'dupont' else rect(0, 0, sw, 7)
+    return (w, face), (sw, profile)
+
+def contact(male, long=False):
+    # Open conductor and insulation wings, retention lance and mating end.
+    wings = 'M39 10H45V4H57V10H62V0H75V32H62V22H57V28H45V22H39Z'
+    if male:
+        end = 'M0 16L4 13H28V8H39V24H28V19H4Z'
+    else:
+        end = 'M0 6H21L32 1V6H39V26H0Z' + rect(5, 12, 19 if long else 13, 8)
+    return ((75, end+wings+rect(48, 9, 5, 14)+rect(66, 6, 5, 20)),)
+
+def xt(sixty, male):
+    w = 57 if sixty else 63
+    def shell(b):
+        return f'M{b} {b}H{w-10-b//2}L{w-b} {10+b//2}V{22-b//2}L{w-10-b//2} {32-b}H{b}Z'
+    face = shell(0)
+    if male:
+        face += shell(4) + hole(15, 16, 6) + hole(w-17, 16, 6)
+        profile = 'M0 0H27V3H38V7H47V13H38V19H47V25H38V29H27V32H0Z'
+    else:
+        face += hole(15, 16, 8) + hole(w-17, 16, 8)
+        profile = 'M0 4H18V0H38V7H47V13H38V19H47V25H38V32H18V28H0Z'
+    if sixty:
+        profile += rect(23, 7, 4, 18) + rect(30, 7, 4, 18)
+    else:
+        profile += rect(24, 6, 5, 20)
+    return (w, face), (47, profile)
+
+def strip(n, socket, rows):
+    w = min(96, 7*n+2)
+    if rows == 2:
+        face = rect(0, 0, w, 32)
+        for y in (6, 20):
+            face += row(n, w, lambda x,p:rect(x-p*.28,y,p*.56,6), 1)
+        if not socket:
+            face += rect(3, 14, w-6, 3)
+    if socket:
+        profile = rect(0, 0, w, 7) + rect(0, 10, w, 15) + pins(n, w, 25)
+        profile += row(n, w, lambda x,p:rect(x-p*.27,2,p*.54,3), 1)
+    else:
+        profile = rect(0, 16, w, 7) + pins(n, w, 23)
+        profile += row(n, w, lambda x,p:rect(x-p*.23,0,p*.46,16), 1)
+    if rows == 2:
+        return (w, face), (w, profile)
+    return ((w, profile),)
+
+def block(n, lever=False):
+    w = min(98, (17 if lever else 29)*n)
+    def slot(x,p):
+        if lever:
+            return rect(x-p*.36, 3, p*.72, 19) + rect(x-p*.24, 6, p*.48, 13) + hole(x, 27, min(3,p*.24))
+        r = min(12, p*.43)
+        return (hole(x, 16, r) + hole(x, 16, r*.7) +
+                f'M{x-r*.6:g} {16+r*.35:g}l{r*.95:g} {-r*.95:g}l{r*.25:g} {r*.25:g}l{-r*.95:g} {r*.95:g}Z')
+    face = rect(0, 0, w, 32) + row(n, w, slot, 0)
+    if lever:
+        return ((w, face),)
+    return (w, face), (32, rect(0,0,32,32) + rect(4,12,10,16) + rect(18,12,10,16))
+
+def terminal(kind, size, male=False):
+    barrel = 'M45 5H70V27H45V21H42V11H45Z'
+    if kind in ('ring','fork'):
+        r = 7+size*.5
+        if kind == 'ring':
+            end = 'M16 0L42 5V27L16 32A16 16 0 0 1 16 0Z' + hole(16, 16, r)
+        else:
+            end = f'M0 0H23L42 6V26L23 32H0V{16+r:g}H16a{r:g} {r:g} 0 0 0 0 {-2*r:g}H0Z'
+    elif kind == 'blade':
+        y = 6 - round(size)
+        end = f'M0 {y+3}L3 {y}H33L42 9V23L33 {32-y}H3L0 {29-y}Z'
+        end += hole(15,16,5) if male else rect(0,8,30,4)+rect(0,20,30,4)
+        if y: end += rect(47,0,21,5)+rect(47,27,21,5)
+    elif male:
+        end = 'M13 5H28V0H36V10H42V22H36V32H28V27H13A11 11 0 0 1 13 5Z'
+        end += rect(6,14,17,4)
+    else:
+        end = 'M0 0H31L42 9V23L31 32H0Z' + rect(0,12,26,8)
+    return ((70, end+barrel),)
+
+def svg(title, views):
+    groups = []
+    x = 0
+    for name, (width, path) in zip(('top','side'), views):
+        groups.append(f'<g id="{name}" data-box="{x} 0 {width} 32" transform="translate({x})">'
+                      f'<path fill-rule="evenodd" d="{path}"/></g>')
+        x += width+8
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {x-8} 32">'
+            f'<title>{escape(title)}</title>{"".join(groups)}</svg>').encode()
+
+def catalogue():
+    """Only these keys are accepted by the print service. No client SVG is evaluated."""
+    items = {}
+    def add(key, text, views, **options):
+        key = 'cx_'+family+'_'+key
+        labels = [f'{v} {k.lower()}' if v.isdigit() else v for k,v in options.items()]
+        name = ' · '.join([title, *labels])
+        items[key] = (dict(family=family, title=title, name=name, text=text,
+                           group=group, detail=detail, options=options), svg(name, views))
+
+    group = 'Wire to PCB'
+    for family, title, pitch, default in [('xh','JST XH','2.50',2), ('ph','JST PH','2.00',3),
+                                          ('zh','JST ZH','1.50',4), ('kk','Molex KK','2.54',4)]:
+        detail = pitch+' mm pitch'
+        code = family.upper()
+        for n in dict.fromkeys([default, *range(2,13)]):
+            for angled in (False, True):
+                views = kk(n, angled) if family == 'kk' else header(family, n, angled)
+                add(('angle_' if angled else 'header_')+str(n), f'{code} {n}P'+(' RA' if angled else ''),
+                    views, Part='PCB header', Pins=str(n), Entry='Right angle' if angled else 'Straight')
+            add('housing_'+str(n), f'{code} {n}P F', housing(n, family), Part='Housing · F', Pins=str(n))
+        add('socket', f'{code} CR F', contact(False, family in ('xh','kk')), Part='Crimp · F')
+
+    group = 'Cable pairs'
+    for family, title, detail in [('mf','Micro-Fit 3.0','3.00 mm pitch · dual row'),
+                                  ('sm','JST SM','2.50 mm pitch · wire to wire')]:
+        code = 'MF3' if family == 'mf' else 'SM'
+        counts = [4,2,*range(6,25,2)] if family == 'mf' else range(2,13)
+        for male, suffix, sex in [(False,'F','Female'), (True,'M','Male')]:
+            for n in counts:
+                add(f'{suffix}_{n}', f'{code} {n}P {suffix}', housing(n, family, male),
+                    Part='Housing', Contact=sex, Pins=str(n))
+            add('crimp_'+suffix, f'{code} CR {suffix}', contact(male, family == 'mf'),
+                Part='Crimp', Contact=sex)
+    for family in ('xt30','xt60'):
+        title = family.upper()
+        detail = 'AMASS · two poles · solder cups'
+        for male, sex in [(True,'Male'), (False,'Female')]:
+            add(sex[0], title+' '+sex[0], xt(family=='xt60', male), Contact=sex)
+
+    group = 'Wiring'
+    family, title, detail = 'strip','Pin strip','2.54 mm header or socket'
+    for rows in (1,2):
+        for socket in (False,True):
+            for n in (4,1,2,3,*range(5,13)):
+                add(f'{rows}_{n}_'+('F' if socket else 'M'), f'{rows}×{n} '+('SKT' if socket else 'PIN'),
+                    strip(n, socket, rows), Part='Socket · F' if socket else 'Header · M',
+                    Rows=str(rows), **{'Pins per row':str(n)})
+    family, title, detail = 'dupont','DuPont','2.54 mm jumper housing and contacts'
+    for n in (3,1,2,*range(4,13)):
+        add(str(n), f'DP {n}P', housing(n, family), Part='Housing', Pins=str(n))
+    for male, sex in [(True,'M'),(False,'F')]:
+        add('crimp_'+sex, 'DP CR '+sex, contact(male, True), Part='Crimp · '+sex)
+    family, title, detail = 'block','Screw terminal','PCB terminal block'
+    for n in range(2,9):
+        for pitch in ('5.08','3.50'):
+            add(pitch.replace('.','')+'_'+str(n),f'{pitch} {n}P',block(n),Pitch=pitch+' mm',Poles=str(n))
+    family, title, detail = 'lever','Lever connector','Splicing connector'
+    for n in (3,2,5):
+        add(str(n),f'LEVER {n}P',block(n,True),Ports=str(n))
+
+    group = 'Terminals'
+    for family, title, detail in [('ring','Ring terminal','Closed eyelet'),
+                                  ('fork','Fork terminal','U-shaped spade terminal')]:
+        for stud in (3,4,5,6,8,10):
+            add(str(stud),f'M{stud} '+family.upper(),terminal(family,stud),Stud=f'M{stud}')
+    for family, title, detail, sizes in [('blade','Quick disconnect','Flat tab and receptacle',(6.3,4.8,2.8)),
+                                         ('bullet','Bullet connector','Round pin and socket',(4,3.5,5.5))]:
+        for male, sex in [(True,'Male'),(False,'Female')]:
+            for size in sizes:
+                add(sex[0]+str(size).replace('.',''),f'{size} '+sex[0],terminal(family,size,male),
+                    Contact=sex,Size=f'{size} mm')
+    return items

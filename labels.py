@@ -7,7 +7,8 @@ ver=f'{sys.version_info.major}.{sys.version_info.minor}'
 sys.path.extend(sorted(glob.glob(f'/nix/store/*-python{ver}-pillow-*/lib/python{ver}/site-packages'),reverse=True))
 from PIL import Image, ImageDraw, ImageFont
 from legacy import OLD_PARTS, old_symbol
-from vectors import PAIRS, icon_svg, symbol, symbol_width
+import connectors
+from vectors import register_svg, PAIRS, icon_svg, symbol, symbol_width
 
 DOTS={4:24,6:32,9:50,12:70,18:112,24:128}
 FONT='/System/Library/Fonts/Supplemental/Arial Bold.ttf'
@@ -50,13 +51,19 @@ MOTION_GROUPS={
         'idler_pair_f695':('Paired F695 idler','2×F695','Two F695 bearings · flanges out')}}
 MOTION={key:dict(group=group,name=name,text=txt,detail=detail)
         for group,entries in MOTION_GROUPS.items() for key,(name,txt,detail) in entries.items()}
+CONNECTORS={}
+for key,(item,source) in connectors.catalogue().items():
+    register_svg(key,source)
+    CONNECTORS[key]=item
+
 PARTS=dict(screws=('Screws','Drive','Head profile',DRIVES,PROFILES),
            nuts=('Nuts','Nut type','',{**NUTS,**T_SLOTS},{}),
            washers=('Washers','Washer type','',WASHERS,{}),
            inserts=('Inserts','Top view','Side view',
                     {'heatset_nut.top':'Heat-set',**OLD_PARTS['inserts'][3]},
                     {'heatset_nut.side':'Center knurl','end_knurl.side':'End knurl',**{EARLY_INSERTS.get(k,k):v for k,v in OLD_PARTS['inserts'][4].items() if k!='heat'}}),
-           motion=('Motion','Motion part','',{key:item['name'] for key,item in MOTION.items()},{}))
+           motion=('Motion','Motion part','',{key:item['name'] for key,item in MOTION.items()},{}),
+           connectors=('Connectors','Connector','',{key:item['name'] for key,item in CONNECTORS.items()},{}))
 NAMES={k:v for row in PARTS.values() for opts in row[3:] for k,v in opts.items()}
 
 def png(im):
@@ -67,7 +74,7 @@ def png(im):
 @lru_cache(maxsize=1)
 def catalogue():
     icons={key:icon_svg(key) for key in NAMES}
-    return dict(icons=icons,parts=PARTS,oldParts=OLD_PARTS,paired=PAIRS,motion=MOTION,tSlots=list(T_SLOTS),earlierSlots=EARLY_SLOTS,earlierInserts=EARLY_INSERTS,layout=DEFAULTS,dots=DOTS)
+    return dict(icons=icons,parts=PARTS,oldParts=OLD_PARTS,paired=PAIRS,motion=MOTION,connectors=CONNECTORS,tSlots=list(T_SLOTS),earlierSlots=EARLY_SLOTS,earlierInserts=EARLY_INSERTS,layout=DEFAULTS,dots=DOTS)
 
 def validate(d):
     if not isinstance(d,dict) or not isinstance(d.get('part'),str) or d['part'] not in PARTS: raise ValueError('Choose a hardware type.')
@@ -247,7 +254,7 @@ def compose(raw):
         if text:
             min_text=max(8,round(.8*len(text)*6))
             fraction=.39 if stack else .44
-            if not old and d['part'] in ('nuts','inserts','motion') and not stack:
+            if not old and d['part'] in ('nuts','inserts','motion','connectors') and not stack:
                 fraction=.61 if len(text)<=3 else .50
             budget=min(budget-min_text,round(inner*fraction)) if auto else budget-min_text
         while icon_size>=7 and icon_width(icon_size)>budget:icon_size-=1

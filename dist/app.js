@@ -23,6 +23,7 @@ const paths={
   washers:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   inserts:'M5 6c0-4 14-4 14 0s-14 4-14 0v12c0 4 14 4 14 0V6 M5 10c0 4 14 4 14 0 M5 15c0 4 14 4 14 0',
   motion:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M12 5.3v.2 M12 18.5v.2 M5.3 12h.2 M18.5 12h.2 M7.25 7.25l.16.16 M16.59 16.59l.16.16 M7.25 16.75l.16-.16 M16.59 7.41l.16-.16',
+  connectors:'M7 3v5 M12 3v5 M17 3v5 M4 8h16v6l-4 4H8l-4-4z M9 12h6 M10 18v4 M14 18v4',
   remove:'M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14 M10 10v6 M14 10v6'
 };
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
@@ -44,12 +45,19 @@ function current(){
   return {art:'alch',layout:{...draft.layout},part:draft.part,text:$('text').value,
     tape:+$('tape').value,length:+$('length').value,front,side:c.showSide?c.side:null,
     ...(draft.part==='motion'&&!front?{motionKey:c.front,hiddenView:c.view}:{}),
+    ...(draft.part==='connectors'&&!front?{connectorKey:c.front,hiddenView:c.view}:{}),
     view:paired(front)?c.view:'both'};
 }
 // Each motion model has a distinct size, so remember its own editable text.
 const motionText=key=>draft.motionLabels[key]??catalog.motion[key].text;
+const connectorText=key=>draft.connectorLabels[key]??catalog.connectors[key].text;
 function prefs(){
   if(draft.part==='motion')draft.motionLabels[activeChoice().front]=$('text').value;
+  else if(draft.part==='connectors'){
+    const key=activeChoice().front;
+    draft.connectorKeys[catalog.connectors[key].family]=key;
+    draft.connectorLabels[key]=$('text').value;
+  }
   else draft.hardwareText=$('text').value;
   save('draft',{...draft,text:$('text').value,length:+$('length').value||35,tape:+$('tape').value});
 }
@@ -98,6 +106,7 @@ function defaults(saved={}){
   }
   return {art:'alch',layout:editorLayout(saved),part,chosen,text:saved.text??'M3x10',
     hardwareText:saved.hardwareText??'M3x10',motionLabels:{...saved.motionLabels},
+    connectorLabels:{...saved.connectorLabels},connectorKeys:{...saved.connectorKeys},
     tape:saved.tape??6,length:saved.length??35,manualTape:!!saved.manualTape};
 }
 function loadInputs(){
@@ -181,6 +190,60 @@ const nutDetails={
   tapered_hammer_nut:'Tapered shoulders with a centered hole',
   drop_in_t_nut:'Rounded ends with a centered hole'
 };
+// Stable variant keys keep saved labels reproducible even after the controls change.
+const connectorFamilies=new Map();
+function indexConnectors(){
+  for(const [key,item] of Object.entries(catalog.connectors)){
+    if(!connectorFamilies.has(item.family))connectorFamilies.set(item.family,[]);
+    connectorFamilies.get(item.family).push(key);
+  }
+}
+function connectorKey(family){
+  const key=draft.connectorKeys[family],keys=connectorFamilies.get(family);
+  return keys.includes(key)?key:keys[0];
+}
+function connectorControls(parent,c,update){
+  const fields=document.createElement('div');
+  fields.className='connectorFields';
+  parent.append(fields);
+  let shown;
+  return ()=>{
+    if(shown===c.front)return;
+    shown=c.front;
+    const item=catalog.connectors[c.front],options=item.options;
+    const keys=connectorFamilies.get(item.family);
+    fields.replaceChildren();
+    // Only offer valid combinations. Later fields depend on those to their left.
+    const fixed={};
+    for(const [name,value] of Object.entries(options)){
+      const matches=keys.filter(k=>Object.entries(fixed).every(([f,v])=>catalog.connectors[k].options[f]===v));
+      const values=[...new Set(matches.map(k=>catalog.connectors[k].options[name]))];
+      fixed[name]=value;
+      if(values.length<2)continue;
+      if(values.every(v=>Number.isFinite(+v)))values.sort((a,b)=>a-b);
+      const label=document.createElement('label');
+      label.textContent=name;
+      const wrap=document.createElement('span');wrap.className='select';
+      wrap.innerHTML='<select></select>'+icon('chev');
+      const select=wrap.firstChild;select.dataset.field=name;
+      for(const v of values)select.add(new Option(v,v,false,v===value));
+      select.onchange=()=>{
+        // Keep compatible options, e.g. four pins when moving from header to housing.
+        const choices=matches.filter(k=>catalog.connectors[k].options[name]===select.value);
+        const score=k=>Object.entries(catalog.connectors[k].options).filter(([f,v])=>options[f]===v).length;
+        c.front=choices.sort((a,b)=>score(b)-score(a))[0];
+        c.showFront=true;
+        $('text').value=connectorText(c.front);
+        update();
+        fields.querySelector('[data-field="'+name+'"]')?.focus({preventScroll:true});
+      };
+      label.append(wrap);fields.append(label);
+    }
+    const detail=document.createElement('span');
+    detail.className='connectorDetail';detail.textContent=item.detail;
+    fields.append(detail);
+  };
+}
 function buildPickers(){
   hideTip();
   $('parts').replaceChildren();
@@ -191,7 +254,8 @@ function buildPickers(){
     button.onclick=()=>{
       if(draft.part===key)return;
       if(key==='motion')$('text').value=motionText(draft.chosen.motion.front);
-      else if(draft.part==='motion')$('text').value=draft.hardwareText;
+      else if(key==='connectors')$('text').value=connectorText(draft.chosen.connectors.front);
+      else $('text').value=draft.hardwareText;
       draft.part=key;buildPickers();schedule();
       $('parts').querySelector('[aria-pressed=true]').focus({preventScroll:true});
     };
@@ -219,23 +283,24 @@ function buildPickers(){
   for(const [view,show,label,options] of [['front','showFront',part[1],part[3]],['side','showSide',part[2],part[4]]]){
     if(!first(options))continue;
     const row=document.createElement('div');row.className='choices';
-    const motion=family==='motion';
-    const switchName=single?'Show '+({nuts:'nut',washers:'washer',motion:'motion'})[family]+' icon':'Show '+(view==='side'?'side':'top')+' view';
+    const motion=family==='motion',connectors=family==='connectors';
+    const switchName=single?'Show '+({nuts:'nut',washers:'washer',motion:'motion',connectors:'connector'})[family]+' icon':'Show '+(view==='side'?'side':'top')+' view';
     row.innerHTML='<div class="rowLabel"><span class="rowTitle"></span><span class="chosen"></span><input type="checkbox" class="toggle" role="switch" aria-label="'+switchName+'"></div>';
     const heading=row.firstChild,toggle=row.querySelector('input'),choice=row.querySelector('.chosen');
     const title=row.querySelector('.rowTitle');
     title.textContent=motion?'Motion':label;
     const profiles=family==='screws'&&view==='side';
-    if(family==='nuts'||motion){
-      const group=segment(heading,motion?'Motion views':'Nut views',{both:'Both',top:'Top',side:'Side'},()=>c.view,
+    if(family==='nuts'||motion||connectors){
+      const group=segment(heading,part[0]+' views',{both:'Both',top:connectors?'Face':'Top',side:'Side'},()=>c.view,
         key=>{c.view=key;c.showFront=true});
       refreshers.push(()=>group.hidden=!paired(c.front));
     }
     heading.append(toggle);
     toggle.onchange=()=>{c[show]=toggle.checked;update()};
 
+    if(connectors)refreshers.push(connectorControls(row,c,update));
     const groups=new Map();
-    const grouped=profiles||motion||family==='nuts';
+    const grouped=profiles||motion||connectors||family==='nuts';
     const groupList=grouped?document.createElement('div'):row;
     if(grouped){
       groupList.className='tileGroups';
@@ -255,15 +320,18 @@ function buildPickers(){
       groups.set(name,tiles);
       return tiles;
     }
-    for(const [key,name] of Object.entries(options)){
+    const tiles=connectors?[...connectorFamilies.values()].map(([key])=>[key,catalog.connectors[key].title]):Object.entries(options);
+    for(const [key,name] of tiles){
       const b=document.createElement('button');b.className='tile';b.dataset.key=key;
       const slot=family==='nuts'&&catalog.tSlots.includes(key);
-      const item=motion?catalog.motion[key]:null;
+      const item=motion?catalog.motion[key]:connectors?catalog.connectors[key]:null;
       explainTile(b,slot?name+' T-nut':name,item?.detail||nutDetails[key]);
       const picture=document.createElement('img');picture.alt='';picture.src=icons[key];b.append(picture);
       b.onclick=()=>{
         if(motion&&c.front!==key)$('text').value=motionText(key);
-        c[view]=key;c[show]=true;
+        const selected=connectors?connectorKey(item.family):key;
+        if(connectors&&c.front!==selected)$('text').value=connectorText(selected);
+        c[view]=selected;c[show]=true;
         if(family==='screws')matchScrew(c,view);
         if(family==='inserts'&&view==='side'){
           c.front=({'heatset_nut.side':'heatset_nut.top','end_knurl.side':'heatset_nut.top',straight_insert:'knurl',flanged_insert:'lockNut',standoff:'nut'})[key];
@@ -278,9 +346,14 @@ function buildPickers(){
     const buttons=row.querySelectorAll('.tile');
     refreshers.push(()=>{
       toggle.checked=c[show];
-      choice.textContent=c[show]?options[c[view]]:'Off';
+      choice.textContent=c[show]?(connectors?catalog.connectors[c.front].title:options[c[view]]):'Off';
       for(const b of buttons){
-        b.setAttribute('aria-pressed',String(c[show]&&b.dataset.key===c[view]));
+        const active=connectors?catalog.connectors[b.dataset.key].family===catalog.connectors[c.front].family:b.dataset.key===c[view];
+        b.setAttribute('aria-pressed',String(c[show]&&active));
+        if(connectors){
+          const image=b.firstChild,source=icons[active?c.front:b.dataset.key];
+          if(image.getAttribute('src')!==source)image.src=source;
+        }
         b.toggleAttribute('data-off',!c[show]);
       }
     });
@@ -486,7 +559,7 @@ function reuse(item){
   draft.part=item.part;
   draft.layout=editorLayout(item);draft.manualTape=true;
   draft.chosen[item.part]=item.art==='alch'?
-    selection(item.part,{...item,front:item.front??item.motionKey,view:item.hiddenView??item.view,showFront:!!item.front,showSide:!!item.side}):
+    selection(item.part,{...item,front:item.front??item.motionKey??item.connectorKey,view:item.hiddenView??item.view,showFront:!!item.front,showSide:!!item.side}):
     upgrade(item.part,item,!!item.front,!!item.side);
   draft.text=item.text;draft.tape=item.tape;draft.length=item.length;
   $('copies').value=1;loadInputs();
@@ -632,7 +705,7 @@ function bind(){
 }
 async function start(){
   catalog=await request('catalogue');
-  ({parts,icons}=catalog);
+  ({parts,icons}=catalog);indexConnectors();
   draft=defaults(read('draft',{}));
   bind();loadInputs();drawQueue();await refresh();
 }
