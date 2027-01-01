@@ -4,6 +4,7 @@ Choose **Connectors**, pick a family, then choose the part and size. The control
 
 - **M** means a male pin or tab. **F** means a female socket or receptacle. This refers to the metal contact. The plastic shell can look like the opposite gender.
 - **JST SM** uses socket housings with two panel clips (SMP, **F**) and pin housings with a raised locking lever (SMR, **M**). The second drawing shows the female shell from above to make both wings visible, and the male shell from the side to show the lever.
+- **JST XH, PH and ZH** female housings share the SM socket face without its side wings. Each pin has one opening and a notch below it. The label text identifies the series. PCB headers keep both views so you can distinguish straight and right-angle pins.
 - **DuPont** housings (**DP 1P** through **DP 12P**) show a single black face with one square opening per pin. The border and the gaps between openings are equally wide.
 - **CR** marks a loose crimp contact. **RA** means right angle. **MF3** abbreviates Micro-Fit 3.0.
 - **MX1.25** identifies PicoBlade-style 1.25 mm parts. Choose **Molex PicoBlade** for a housing, a straight or right-angle PCB header, or a loose socket contact.

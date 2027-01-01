@@ -78,6 +78,19 @@ def kk(n, angled):
     wall += rect(0, 7, w, 8) + rect(4, 10, w-8, 3)
     return (20 if angled else 18, side), (w, wall)
 
+def jst_socket_face(n, *, wings=False):
+    """One opening and lower notch per socket. Only the SM face has panel tabs."""
+    body = min(84, 10*n + 6)
+    tab = 6 if wings else 0
+    w = body + 2*tab
+    face = rect(tab, 0, body, 32)
+    if wings:
+        face += rect(0, 8, tab, 16) + rect(w-tab, 8, tab, 16)
+    def socket(x, pitch):
+        d = min(8, pitch*.65)
+        return rect(x-d/2, 8, d, 11) + rect(x-d*.4, 27, d*.8, 5)
+    return w, face + row(n, w, socket, tab+2)
+
 def sm_housing(n, male):
     """JST SM, identified by the metal contact. See JST's SM housing drawings."""
     if male:
@@ -93,18 +106,10 @@ def sm_housing(n, male):
                 + rect(18, 15, 4, 13) + rect(28, 19, 14, 5))
         return (w, face), (48, side)
 
-    # SMP: side tabs in the mating face, splayed panel clips in the
-    # second projection. Look down on the shell to see both clips.
-    body = min(84, 10*n + 6)
-    w = body + 12
-    face = rect(6, 0, body, 32) + rect(0, 8, 6, 16) + rect(w-6, 8, 6, 16)
-    def socket(x, pitch):
-        d = min(8, pitch*.65)
-        return rect(x-d/2, 8, d, 11) + rect(x-d*.4, 27, d*.8, 5)
-    face += row(n, w, socket, 8)
+    # SMP: look down on the shell in the second view to see both clips.
     side = ('M10 0H34V18L39 12V6L44 10V14L34 25V32H10V25L0 14V10L5 6V12L10 18Z'
             + rect(14, 5, 16, 4) + rect(18, 24, 8, 5))
-    return (w, face), (44, side)
+    return jst_socket_face(n, wings=True), (44, side)
 
 def dupont_housing(n):
     """One face with a uniform black border and one square cutout per pin."""
@@ -119,6 +124,8 @@ def dupont_housing(n):
 def housing(n, kind, male=False):
     if kind == 'sm':
         return sm_housing(n, male)
+    if kind in ('xh', 'ph', 'zh'):
+        return (jst_socket_face(n),)
     if kind == 'dupont':
         return dupont_housing(n)
     dual = kind == 'mf'
@@ -147,7 +154,7 @@ def housing(n, kind, male=False):
             profile = 'M0 11H9V0H38V4H14V11H27V8H40V32H0Z' + rect(5, 16, 16, 4)
         sw = 42 if male else 40
     else:
-        sw = {'xh':32, 'ph':36, 'zh':41, 'kk':34}[kind]
+        sw = 34  # Molex KK
         profile = rect(0, 7, sw, 25) + rect(6, 13, sw-13, 6)
         profile += rect(6, 0, sw//2, 7)
     return (w, face), (sw, profile)

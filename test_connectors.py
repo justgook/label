@@ -66,6 +66,29 @@ class ConnectorTests(unittest.TestCase):
                             for y in range(height)]
                     self.assertEqual(rows, [solid]*gap + [cut]*(2*gap) + [solid]*gap)
 
+    def test_jst_socket_faces(self):
+        for n in range(2,13):
+            for family in ('xh','ph','zh'):
+                key = f'cx_{family}_housing_{n}'
+                self.assertEqual(labels.CONNECTORS[key]['text'], f'{family.upper()} {n}P F')
+                self.assertNotIn(key, vectors.PAIRS)
+                svg = ElementTree.fromstring(vectors.SOURCES[key])
+                paths = svg.findall('.//{*}path')
+                self.assertEqual(len(paths), 1)
+                self.assertEqual(paths[0].get('d').count('M'), 1 + 2*n)
+                for header in ('header','angle'):
+                    self.assertIn(f'cx_{family}_{header}_{n}', vectors.PAIRS)
+
+    @unittest.skipUnless(vectors.RESVG, 'SVG renderer')
+    def test_jst_face_matches_sm_without_wings(self):
+        for n in range(2,13):
+            sm = vectors.symbol(f'cx_sm_F_{n}.top', 32)
+            center = sm.crop((6, 0, sm.width-6, 32))
+            for family in ('xh','ph','zh'):
+                face = vectors.symbol(f'cx_{family}_housing_{n}', 32)
+                self.assertEqual(face.size, center.size)
+                self.assertEqual(face.tobytes(), center.tobytes())
+
     def test_sm_housings(self):
         def path(key, view):
             return ElementTree.fromstring(vectors.SOURCES[key+'.'+view]).find('.//{*}path').get('d')
