@@ -15,6 +15,16 @@ Design labels for Gridfinity bins with editable SVG artwork and a Brother PT-P71
 
 Labelbench sends the preview dots directly to the Cube. The editor keeps drafts and queues in this browser. The browser and Mac queues are separate. Browser text can vary slightly with the fonts available on your device.
 
+## Reprint from history
+
+Open **History** in the header to search completed jobs by label text or part. The newest jobs appear first. Each preview shows the original design, dimensions and copy count.
+
+- **Reprint 1** sends one copy immediately, preserving the editor and queue. Connect the Cube with the matching tape first. The current **Hold last label** setting applies.
+- Select a preview to load the design in the editor and change its settings or number of copies.
+- **+** adds one copy to the queue. **Queue all** appends the full job in its original order with the original copy counts. Review the queue and choose **Print queue** when ready.
+
+The browser keeps up to 100 recent jobs, fewer for large batches or limited storage. WebUSB reuses the saved preview dots. The optional Mac app renders from the saved settings and keeps a separate history. History starts with the first successful print on this version. Downloads, failed jobs and partial prints are excluded. Use the bin icon to remove a job or **Clear history** to remove all jobs. Clearing site data also removes history.
+
 ## Other ways to use the editor
 
 **Download PNG** saves a 180 dpi label. **Download sheet** exports the queue with its copy counts. Each label keeps its own length. The gray areas separate the labels.
@@ -101,4 +111,4 @@ See the [Brother Raster Command Reference](https://download.brother.com/welcome/
 To reproduce the web build with Python and Pillow, run `python3 build_site.py` and then `python3 -m http.server 8000 --bind 127.0.0.1 --directory _site`. Open [the test site](http://127.0.0.1:8000/). Run `python3 -m unittest -v` for catalogue checks. On a Mac with resvg installed the tests also render each connector at 35 × 6 mm without accessing a printer.
 
 
-Run `node --test test_webusb.cjs` to simulate USB status, printing, error and disconnection handling. With Node installed, `python3 -m unittest -v` also compares browser and Python printer bytes across all six tape widths, several label lengths and every first, last and hold combination. These tests do not operate physical hardware.
+Run `node --test test_webusb.cjs test_history.cjs` to simulate USB status, printing, error and disconnection handling, history and reprints. With Node installed, `python3 -m unittest -v` also compares browser and Python printer bytes across all six tape widths, several label lengths and every first, last and hold combination. These tests do not operate physical hardware.

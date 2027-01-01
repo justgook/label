@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 def build():
     source, target = ROOT/'dist', ROOT/'_site'
     target.mkdir(exist_ok=True)
-    assets = ('app.js', 'web.js', 'usb.js', 'brand.svg', 'ui.css')
+    assets = ('app.js', 'history.js', 'web.js', 'usb.js', 'brand.svg', 'ui.css')
     for name in assets:
         shutil.copyfile(source/name, target/name)
     html = (source/'index.html').read_text(encoding='utf-8')

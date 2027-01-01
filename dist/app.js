@@ -1,8 +1,10 @@
 'use strict';
 const web=window.webRenderer;
 const storagePrefix=web?'labelbench.web.':'bench.';
+const printedJobs=new PrintHistory(storagePrefix+'history');
 const $=id=>document.getElementById(id);
 const paths={
+  history:'M3 4v5h5 M3.5 9a9 9 0 1 1 0 6 M12 7v5l3 2',
   usb:'M12 19V3m-3 3 3-3 3 3 M12 16l-6-5V8 M12 13l6-5V5 M4.5 7a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0 M16.5 3.5h3v3h-3z M10 20a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   download:'M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5',
   sliders:'M3 7h3m5 0h10 M3 17h10m5 0h3 M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
@@ -544,9 +546,11 @@ function toggleLarge(){
   $('enlarge').setAttribute('aria-label',$('enlarge').title);
   $('enlarge').innerHTML=icon(big?'shrink':'expand');sizeProof();
 }
+const printing=()=>!!(running||submitting||ticket);
 function buttons(){
   if(!draft)return;
-  const d=current(),busy=!!(running||submitting||ticket);
+  const d=current(),busy=printing();
+  if($('printHistory').open)historyButtons();
   const good=lastGood===JSON.stringify(d)&&$('copies').checkValidity()&&+$('copies').value>0;
   const total=count(queue),n=+$('copies').value;
   const otherWidth=queue.length&&queue[0].tape!==d.tape;
@@ -620,11 +624,126 @@ function drawQueue(){
 function add(){
   const d=current(),copies=+$('copies').value;
   if($('add').disabled||lastGood!==JSON.stringify(d))return;
-  if(queue.length&&queue[0].tape!==d.tape)return notify('Use '+mm(queue[0].tape)+' mm tape for this queue. Finish or clear it before changing widths.',true);
-  if(count(queue)+copies>99)return notify('Each queue holds up to 99 labels. Finish this batch first.',true);
-  queue.push({...d,copies,src:preview.src});storeQueue();
+  enqueue([{...d,copies,src:preview.src}]);
+}
+function enqueue(items){
+  if(printing())return;
+  const copies=count(items);
+  const feedback=$('printHistory').open?historyMessage:notify;
+  if(queue.length&&queue[0].tape!==items[0].tape)return feedback('Use '+mm(queue[0].tape)+' mm tape for this queue. Finish or clear it before changing widths.',true);
+  if(count(queue)+copies>99)return feedback('Each queue holds up to 99 labels. Finish this batch first.',true);
+  queue.push(...items.map(d=>({...d})));storeQueue();
   $('queue').scrollTop=$('queue').scrollHeight;
-  notify('Added '+amount(copies)+' to the queue.');
+  feedback('Added '+amount(copies)+' to the queue. '+count(queue)+' in total.');
+}
+
+function historyMessage(message,error=false){
+  const status=$('historyStatus');
+  status.hidden=!message;status.textContent=message;
+  status.classList.toggle('error',error);
+}
+function reprintIssue(tape){
+  if(printing()||checking)return 'Wait for the Cube to finish.';
+  if(!device.online||(web&&!webPrinter))return 'Connect the Cube to reprint.';
+  if(device.tape!==tape)return 'Load '+mm(tape)+' mm tape and refresh USB status.';
+  return '';
+}
+function historyButtons(){
+  const list=$('historyList');
+  for(const button of list.querySelectorAll('[data-tape]')){
+    const issue=reprintIssue(+button.dataset.tape);
+    button.disabled=!!issue;button.title=issue||'Print one copy now';
+  }
+  for(const button of list.querySelectorAll('[data-queue]'))button.disabled=printing();
+  $('historyHint').textContent=reprintIssue(device.tape)||
+    mm(device.tape)+' mm tape · Hold last label '+($('hold').checked?'on':'off');
+}
+function removeHistory(job){
+  if(!confirm(job?'Remove the entire job ('+amount(count(job.items))+') from print history?':'Clear all print history in this browser?'))return;
+  try{printedJobs.remove(job?.id)}
+  catch{return historyMessage('Could not update browser storage.',true)}
+  historyMessage('');drawHistory();
+}
+function drawHistory(){
+  const list=$('historyList'),query=$('historySearch').value.trim().toLowerCase();
+  const jobs=printedJobs.list();
+  const date=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
+  list.replaceChildren();
+  for(const job of jobs){
+    const items=job.items.filter(item=>Object.hasOwn(item.art==='alch'?parts:catalog.oldParts,item.part)&&
+      (!query||[item.part,describe(item)].join(' ').toLowerCase().includes(query)));
+    if(!items.length)continue;
+    const group=document.createElement('section');
+    group.innerHTML='<div class="jobHeading"><time></time><button class="link" data-queue></button><button class="bare" title="Remove job from history" aria-label="Remove job from history">'+icon('remove')+'</button></div>';
+    const time=group.querySelector('time'),[all,remove]=group.querySelectorAll('button');
+    time.dateTime=new Date(job.time).toISOString();
+    time.textContent=date.format(job.time);
+    const n=count(job.items);
+    all.hidden=n===1||items.length!==job.items.length;
+    all.textContent='Queue all ('+n+')';
+    all.onclick=()=>enqueue(items);
+    remove.onclick=()=>removeHistory(job);
+    for(const item of items){
+      const row=document.createElement('div');row.className='historyRow';
+      row.innerHTML='<button class="reuse" title="Load a copy in the editor"><img alt=""><span></span></button>'+
+        '<button class="bare" data-queue title="Add one copy to queue">'+icon('plus')+'</button>'+
+        '<button class="usb">'+icon('printer')+'Reprint 1</button>';
+      const [load,addOne,repeat]=row.querySelectorAll('button');
+      const label=describe(item);
+      load.setAttribute('aria-label','Load '+label+' in editor');
+      load.querySelector('img').src=item.src;
+      const caption=(item.copies>1?item.copies+' copies · ':'')+item.length+' × '+mm(item.tape)+' mm · '+label;
+      load.querySelector('span').textContent=caption;
+      load.querySelector('span').title=caption;
+      load.onclick=()=>{$('printHistory').close();reuse(item)};
+      addOne.setAttribute('aria-label','Add one copy of '+label+' to queue');
+      addOne.onclick=()=>enqueue([{...item,copies:1}]);
+      repeat.dataset.tape=item.tape;
+      repeat.setAttribute('aria-label','Reprint 1 copy of '+label);
+      repeat.onclick=()=>{
+        if(reprintIssue(item.tape))return;
+        $('printHistory').close();
+        if(web)printUSB(false,item);
+        else sendLabels(false,item);
+      };
+      group.append(row);
+    }
+    list.append(group);
+  }
+  $('clearHistory').hidden=$('historySearch').hidden=!jobs.length;
+  $('historyEmpty').hidden=!!list.childElementCount;
+  $('historyEmpty').textContent=jobs.length?'No matching labels.':'No prints yet. Completed jobs will appear here in this browser.';
+  $('historyHint').parentElement.hidden=!jobs.length;
+  historyButtons();
+}
+function bindHistory(){
+  $('openHistory').onclick=()=>{
+    $('historySearch').value='';historyMessage('');drawHistory();
+    $('printHistory').showModal();$('historyList').scrollTop=0;
+  };
+  $('closeHistory').onclick=()=>$('printHistory').close();
+  $('printHistory').onclose=()=>$('historyList').replaceChildren();
+  $('clearHistory').onclick=()=>removeHistory();
+  $('historySearch').oninput=()=>{drawHistory();$('historyList').scrollTop=0};
+}
+
+// Capture the design before sending. The editor can change while a job runs.
+function printItems(batch,repeat){
+  if(printing()||checking)return;
+  if(repeat)return reprintIssue(repeat.tape)?null:[{...repeat,copies:1}];
+  if($(batch?'printAll':'print').disabled)return;
+  if(batch)return queue.map(item=>({...item}));
+  if(lastGood===JSON.stringify(current()))return [{...current(),src:preview.src,copies:+$('copies').value}];
+}
+function printed(id,items,total,hold){
+  const summary=amount(total)+' printed.'+(hold?' Last label held.':'');
+  // Storage failure must never turn a completed print into a retry.
+  let saved=false;
+  try{
+    saved=items&&printedJobs.record(id,items);
+    if($('printHistory').open)drawHistory();
+  }catch(error){console.error('Could not update print history.',error)}
+  notify(summary+(saved?'':' Could not save this job to history.'),!saved);
 }
 function stateFrom(res){
   device=res.device;running=res.active;
@@ -634,9 +753,10 @@ function stateFrom(res){
     if(job.status==='success'){
       if(ticket.batch){
         queue=read('queue',queue);
-        if(JSON.stringify(queue)===ticket.queue){queue=[];storeQueue()}
+        const snapshot=ticket.queue??JSON.stringify(ticket.items);
+        if(JSON.stringify(queue)===snapshot){queue=[];storeQueue()}
       }
-      notify(job.hold?amount(job.total)+' printed. Last label held.':amount(job.total)+' printed.');
+      printed(job.id,ticket.items,job.total,job.hold);
     }else{
       notify(job.error,true);
     }
@@ -676,12 +796,12 @@ async function refresh(forceTape=false){
     device={online:false,error:'Local server unavailable. Reopen Labelbench and reload this page.'};
   }finally{checking=false;buttons()}
 }
-async function sendLabels(batch){
-  if(submitting||ticket||running||$(batch?'printAll':'print').disabled)return;
-  if(!batch&&lastGood!==JSON.stringify(current()))return;
-  const items=batch?queue.map(({src,...d})=>d.art?d:{...d,art:'v2',legacy:!d.layout}):[{...current(),copies:+$('copies').value}];
+async function sendLabels(batch,repeat){
+  const designs=printItems(batch,repeat);
+  if(!designs)return;
+  const items=designs.map(({src,...d})=>d.art?d:{...d,art:'v2',legacy:!d.layout});
   const hold=$('hold').checked;
-  ticket={id:unique(),batch,queue:batch?JSON.stringify(queue):null};
+  ticket={id:unique(),batch,items:designs};
   save('ticket',ticket);
   submitting=true;buttons();
   try{
@@ -771,11 +891,11 @@ async function connectUSB(choose){
     else if(error.name!=='NotFoundError')notify('Cannot select the Cube. Check USB permissions in Chrome or Edge.',true);
   }finally{checking=false;buttons()}
 }
-async function printUSB(batch){
-  if(!webPrinter||checking||submitting||$(batch?'printAll':'print').disabled)return;
-  if(!batch&&lastGood!==JSON.stringify(current()))return;
-  const selected=webPrinter,hold=$('hold').checked;
-  const items=batch?queue.map(item=>({...item})):[{...current(),src:preview.src,copies:+$('copies').value}];
+async function printUSB(batch,repeat){
+  if(!webPrinter)return;
+  const items=printItems(batch,repeat);
+  if(!items)return;
+  const selected=webPrinter,hold=$('hold').checked,id=unique();
   const snapshot=JSON.stringify(items);
   submitting=true;buttons();
   try{
@@ -794,7 +914,7 @@ async function printUSB(batch){
       if(JSON.stringify(queue)===snapshot){queue=[];storeQueue()}
     }
     $('held').hidden=!hold;save('heldUSB',hold);
-    notify(amount(count(items))+' printed.'+(hold?' Last label held.':''));
+    printed(id,items,count(items),hold);
   }catch(error){
     if(selected===webPrinter)device={online:false,error:error.message+' Refresh USB status before printing.'};
     notify(error.message,true);
@@ -863,7 +983,7 @@ async function receiveDesign(){
   }catch(e){notify(e instanceof SyntaxError?invalid:e.message,true)}
 }
 function bind(){
-  bindLayout();
+  bindLayout();bindHistory();
   $('reset').onclick=()=>{const tape=+$('tape').value;draft=defaults();draft.tape=tape;$('copies').value=1;loadInputs()};
   $('text').oninput=$('length').oninput=schedule;
   $('tape').onchange=()=>{draft.manualTape=true;schedule()};
@@ -890,6 +1010,7 @@ function bind(){
   $('released').onclick=async()=>{try{await request('released',{});$('held').hidden=true}catch{notify('Cannot reach the local server.',true)}};
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('stage').classList.contains('large')&&!document.querySelector('dialog[open]'))toggleLarge()});
   window.addEventListener('storage',e=>{
+    if((e.key===printedJobs.key||e.key===null)&&$('printHistory').open)drawHistory();
     if(e.key===storagePrefix+'queue'){queue=read('queue',[]);drawQueue()}
     if(e.key===storagePrefix+'ticket'){ticket=read('ticket',null);refresh()}
   });

@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Labelbench — PT-P710BT</title><link rel="icon" href="./brand.svg"><link rel="stylesheet" href="./ui.css"><script defer src="./app.js"></script>
+<title>Labelbench — PT-P710BT</title><link rel="icon" href="./brand.svg"><link rel="stylesheet" href="./ui.css">
+<script defer src="./history.js"></script><script defer src="./app.js"></script>
 </head>
 <body>
 <header><div class="wrap mast">
@@ -11,6 +12,7 @@
   <button class="bare" id="recheck" aria-label="Refresh USB status" title="Refresh USB status"><i data-icon="refresh"></i></button>
   <button class="usb webOnly" id="usb" hidden>Connect USB</button>
   <div class="divider"></div>
+  <button class="link" id="openHistory" aria-label="Print history" title="Print history" aria-haspopup="dialog"><i data-icon="history"></i><span>History</span></button>
   <button class="bare" id="help" aria-label="Printing help" title="Printing help"><i data-icon="help"></i></button>
 </div></header>
 <main class="wrap">
@@ -93,6 +95,17 @@
   </div>
   <div id="notice" hidden role="status" aria-live="polite"></div>
 </main>
+<dialog id="printHistory" aria-labelledby="historyTitle">
+  <div class="titlebar"><h2 id="historyTitle"><i data-icon="history"></i>Print history</h2>
+    <button class="bare" id="closeHistory" aria-label="Close history"><i data-icon="close"></i></button></div>
+  <input id="historySearch" type="search" aria-label="Search print history" placeholder="Search label text or part" autocomplete="off" autofocus>
+  <div id="historyList"></div>
+  <p id="historyEmpty"></p>
+  <p id="historyStatus" role="status" hidden></p>
+  <div class="titlebar historyFooter">
+    <span id="historyHint"></span><button class="link" id="clearHistory">Clear history</button>
+  </div>
+</dialog>
 <dialog id="review" aria-labelledby="reviewTitle">
   <h2 id="reviewTitle">Review labels</h2>
   <div id="reviewList"></div>
@@ -108,6 +121,7 @@
 <h3>Export a label or sheet</h3><p>Download a 180 dpi PNG or collect labels of one width in the queue. Download sheet includes all the copies in the queue. Your designs stay in this browser.</p>
 <h3>Optional Mac app</h3><p>In export mode, you can also use <a href="https://github.com/justgook/label/tree/release#local-setup" target="_blank" rel="noopener noreferrer">the local app</a>. Start it on your Mac and choose Open in local app or Open queue in local app here. Review the final preview on the Mac before printing. Browser lettering may differ slightly.</p></div>
 <div class="localOnly"><h3>Connect over USB</h3><p>Power on the PT-P710BT, plug in a data cable and click refresh in the header. Labelbench reads the tape and sends labels directly from this Mac. You can design and queue while offline.</p></div>
+<h3>Reprint a label</h3><p>History saves up to 100 completed print jobs in this browser. Select a preview to edit it, use + to queue one copy, or choose Queue all to restore an entire batch. Reprint 1 sends one copy immediately using the current Hold last label setting. Downloads and incomplete jobs stay out of history.</p>
 <h3>Design for the shelf</h3><p>The 35 mm default leaves 1–1.5 mm per side on a 37–38 mm shelf. Dimensions are nominal. Text shrinks to fit. Use the switches to hide the artwork for text-only labels.</p>
 <h3>Choose a part</h3><p>Hover over an icon or use Tab to see its name. For screws, choose a drive and one head profile from either the Machine or Wood row. Hex and flange heads automatically pair with their matching drives. Nuts show both views when available. Choose Top or Side for a single view. Washers and wing nuts use a single drawing. Inserts start with the original center knurl. Select End knurl for a smooth middle and two textured ends.</p>
 <p>Under Nuts, choose Roll-in ball for the long spring-loaded nut with an offset hole. Hammerhead has a centered hole and tapered shoulders. Drop-in is the round-ended version with a centered hole.</p>

@@ -400,3 +400,54 @@ button.link.webOnly:hover{color:#c53b04}
   .web h1{font-size:1.04rem}
   .web h1 img{width:26px;height:26px}
 }
+
+/* Keep search and printer status visible while browsing past jobs. */
+#openHistory{margin:0;gap:6px;min-height:34px}
+#openHistory svg{width:19px;height:19px}
+#printHistory{width:610px;max-width:calc(100vw - 24px);max-height:88dvh;padding:18px 22px 14px}
+#printHistory[open]{display:flex;flex-direction:column}
+#historyTitle svg{color:var(--accent)}
+#closeHistory{margin-right:-6px}
+#historySearch{flex:none;padding:9px 12px;border:1px solid #cfd5dc;border-radius:9px;font-size:.94rem;margin:14px 0}
+#historyList{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#historyList section+section{margin-top:11px}
+.jobHeading,.historyRow{display:flex;align-items:center;gap:8px}
+.jobHeading{font-size:.84rem;font-weight:550;letter-spacing:-.01em;background:#f1f3f5;border-radius:8px;padding:1px 5px 1px 12px;color:#424b55}
+.jobHeading time{margin-right:auto}
+.jobHeading .link{margin:0;font-size:.83rem;color:#414b57}
+.jobHeading button:hover{background:#e2e6ea}
+.jobHeading .bare svg{width:16px}
+.historyRow{padding:11px 6px 11px 10px}
+.historyRow+.historyRow{border-top:1px solid #eceef0}
+.historyRow .reuse{min-width:0}
+.historyRow .reuse img{height:36px}
+.historyRow .reuse span{font-size:.81rem;white-space:normal;overflow-wrap:anywhere}
+.historyRow .bare{border:1px solid var(--line);border-radius:8px}
+.historyRow .bare svg{width:17px}
+.historyRow .usb{flex:none;height:34px}
+#historyEmpty{text-align:center;padding:35px 8% 42px;text-wrap:balance}
+.historyFooter{gap:10px;border-top:1px solid var(--line);padding-top:10px;color:var(--muted);font-size:.83rem}
+#clearHistory{flex:none;font-size:.83rem}
+#clearHistory:hover,.jobHeading .bare:hover{color:#ae300f}
+#historyStatus{margin:6px 0 10px;padding:8px 12px;border-radius:8px;font-size:.86rem;background:#e8f7ef;color:#145836}
+#historyStatus.error{background:#fff1e0;color:#7f3b10}
+@media(max-width:810px){
+  #openHistory span{display:none}
+  #openHistory{width:34px;padding:0;flex:none}
+}
+@media(max-width:500px){
+  #printHistory{padding:12px}
+  .jobHeading,.historyRow{gap:5px}
+  .historyRow{padding:10px 3px}
+  .historyRow .usb{font-size:.81rem;padding:5px 8px}
+  .historyRow .usb svg{display:none}
+  .jobHeading,.jobHeading .link{font-size:.77rem}
+  .jobHeading{padding-left:8px}
+  .jobHeading .link{white-space:nowrap;padding-inline:4px}
+}
+@media(max-width:400px){
+  .web .mast .bare,#openHistory{width:29px}
+  .web .usb svg{display:none}
+  .web h1{font-size:1.03rem;gap:4px}
+  .web h1 img{width:25px;height:25px}
+}
