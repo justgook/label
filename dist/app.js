@@ -128,7 +128,7 @@ async function request(path,data){
   if(web){
     if(path==='preview')return web.render(data,catalog);
     if(path!=='catalogue')throw Error('Unavailable browser operation.');
-    const res=await fetch('./catalogue.json');
+    const res=await fetch(document.documentElement.dataset.catalogue||'./catalogue.json');
     if(!res.ok)throw Error('Cannot load the artwork.');
     return res.json();
   }
