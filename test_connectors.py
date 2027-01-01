@@ -22,7 +22,7 @@ class ConnectorTests(unittest.TestCase):
         self.assertTrue({'xh','ph','zh','sm','mf','xt30','xt60','fork','ring'} <= {f for f,_ in seen})
 
     def test_parameters(self):
-        for family in ('xh','ph','zh'):
+        for family in ('xh','ph','zh','mx'):
             self.assertNotEqual(vectors.RATIOS[f'cx_{family}_header_2'], vectors.RATIOS[f'cx_{family}_header_4'])
             self.assertNotIn('Pins', labels.CONNECTORS[f'cx_{family}_socket']['options'])
         for family in ('xt30','xt60','mf_crimp','sm_crimp'):
@@ -31,6 +31,21 @@ class ConnectorTests(unittest.TestCase):
         for key in ('cx_mf_F_3','cx_xt60_7','allen','<svg>'):
             with self.assertRaises(ValueError):
                 labels.validate(dict(part='connectors', front=key, text='test', length=35, tape=6))
+
+    def test_picoblade(self):
+        self.assertEqual(labels.CONNECTORS['cx_mx_housing_2']['text'], 'MX1.25 2P F')
+        self.assertEqual(labels.CONNECTORS['cx_mx_header_2']['text'], 'MX1.25 2P M')
+        for n in range(2,16):
+            housing, header, angle = (f'cx_mx_{part}_{n}' for part in ('housing','header','angle'))
+            for key in (housing, header, angle):
+                self.assertIn(key, vectors.PAIRS)
+                self.assertEqual(labels.CONNECTORS[key]['options']['Pins'], str(n))
+            def path(key, view):
+                return ElementTree.fromstring(vectors.SOURCES[key+'.'+view]).find('.//{*}path').get('d')
+            self.assertEqual(path(header,'top'), path(angle,'top'))
+            self.assertNotEqual(path(header,'side'), path(angle,'side'))
+            self.assertNotEqual(path(housing,'top'), path(header,'top'))
+            self.assertEqual(path(header,'top').count('M'), 2 + (1 if n <= 3 else 2) + n)
 
     def test_xt_mixed_faces(self):
         def paths(key):

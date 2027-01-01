@@ -43,6 +43,31 @@ def header(family, n, angled):
         profile = rect(0, 0, sw, body) + pins(n, sw, body)
     return (w, face), (sw, profile)
 
+def picoblade(n):
+    """Return the housing, straight header and right-angle header views.
+
+    The 51021 and 53047 drawings show a single central friction lock for
+    two or three positions, and two locks for four positions and above.
+    """
+    w = min(98, 12*n + 18)
+    locks = [w/2] if n <= 3 else [11, w-11]
+    sockets = rect(0, 5, w, 27)
+    sockets += ''.join(rect(x-5, 0, 10, 5) for x in locks)
+    sockets += row(n, w, lambda x,p:rect(x-p*.29, 12, p*.58, 12), 6)
+    sleeve = 'M0 0H7V4H20L24 0H28V4H40V28H7V32H0Z' + rect(14, 11, 21, 6)
+
+    face = rect(0, 0, w, 32) + rect(5, 5, w-10, 22)
+    face += ''.join(rect(x-5, 0, 10, 5) for x in locks)
+    face += row(n, w, lambda x,p:rect(x-min(3,p*.27), 15, min(6,p*.54), 6), 6)
+    sw = min(84, 8*n+12)
+    wall = rect(0, 0, sw, 21)
+    wall += ''.join(rect(x*sw/w-3, 6, 6, 6) for x in locks)
+    straight = wall + pins(n, sw, 21)
+    angled = wall + rect(0, 14, sw-5, 7) + rect(0, 21, sw, 3) + pins(n, sw, 24)
+    return (((w, sockets), (40, sleeve)),
+            ((w, face), (sw, straight)),
+            ((w, face), (sw, angled)))
+
 def kk(n, angled):
     w = min(74, 7*n+4)
     side = 'M0 10H7V0H10V10H18V19H10V32H7V19H3V31H0Z'
@@ -223,6 +248,15 @@ def catalogue():
                     views, Part='PCB header', Pins=str(n), Entry='Right angle' if angled else 'Straight')
             add('housing_'+str(n), f'{code} {n}P F', housing(n, family), Part='Housing · F', Pins=str(n))
         add('socket', f'{code} CR F', contact(False, family in ('xh','kk')), Part='Crimp · F')
+
+    family, title, detail = 'mx', 'Molex PicoBlade', 'MX1.25 · 1.25 mm pitch'
+    for n in range(2,16):
+        socket, straight, angled = picoblade(n)
+        code = f'MX1.25 {n}P'
+        add(f'header_{n}', code+' M', straight, Part='PCB header', Pins=str(n), Entry='Straight')
+        add(f'angle_{n}', code+' M RA', angled, Part='PCB header', Pins=str(n), Entry='Right angle')
+        add(f'housing_{n}', code+' F', socket, Part='Housing · F', Pins=str(n))
+    add('socket', 'MX1.25 CR F', contact(False), Part='Crimp · F')
 
     group = 'Cable pairs'
     for family, title, detail in [('mf','Micro-Fit 3.0','3.00 mm pitch · dual row'),
