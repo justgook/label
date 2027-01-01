@@ -42,6 +42,8 @@ let queue=read('queue',[]),ticket=read('ticket',null),running=null,submitting=fa
 const unique=()=>crypto.randomUUID();
 const first=options=>Object.keys(options)[0]??null;
 const paired=key=>catalog.paired.includes(key);
+// A mixed-bin pair shows two different contacts together, one face each.
+const selectableViews=key=>paired(key)&&!catalog.connectors[key]?.mixed;
 const heatPair=d=>d.front==='heatset_nut.top'&&['heatset_nut.side','end_knurl.side'].includes(d.side);
 const activeChoice=()=>draft.chosen[draft.part];
 function current(){
@@ -50,7 +52,7 @@ function current(){
     tape:+$('tape').value,length:+$('length').value,front,side:c.showSide?c.side:null,
     ...(draft.part==='motion'&&!front?{motionKey:c.front,hiddenView:c.view}:{}),
     ...(draft.part==='connectors'&&!front?{connectorKey:c.front,hiddenView:c.view}:{}),
-    view:paired(front)?c.view:'both'};
+    view:selectableViews(front)?c.view:'both'};
 }
 // Each motion model has a distinct size, so remember its own editable text.
 const motionText=key=>draft.motionLabels[key]??catalog.motion[key].text;
@@ -304,7 +306,7 @@ function buildPickers(){
     if(family==='nuts'||motion||connectors){
       const group=segment(heading,part[0]+' views',{both:'Both',top:connectors?'Face':'Top',side:'Side'},()=>c.view,
         key=>{c.view=key;c.showFront=true});
-      refreshers.push(()=>group.hidden=!paired(c.front));
+      refreshers.push(()=>group.hidden=!selectableViews(c.front));
     }
     heading.append(toggle);
     toggle.onchange=()=>{c[show]=toggle.checked;update()};
@@ -336,7 +338,8 @@ function buildPickers(){
       const b=document.createElement('button');b.className='tile';b.dataset.key=key;
       const slot=family==='nuts'&&catalog.tSlots.includes(key);
       const item=motion?catalog.motion[key]:connectors?catalog.connectors[key]:null;
-      explainTile(b,slot?name+' T-nut':name,item?.detail||nutDetails[key]);
+      const detail=item?.family==='xt30'?'AMASS · 2-pin or 2+2':item?.detail||nutDetails[key];
+      explainTile(b,slot?name+' T-nut':name,detail);
       const picture=document.createElement('img');picture.alt='';picture.src=icons[key];b.append(picture);
       b.onclick=()=>{
         if(motion&&c.front!==key)$('text').value=motionText(key);

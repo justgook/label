@@ -90,6 +90,7 @@ def validate(d):
             if part=='nuts' and k=='front' and d[k] in EARLY_SLOTS:continue
             if part=='inserts' and k=='side' and d[k] in EARLY_INSERTS:continue
         if d.get(k) is not None and (not isinstance(d[k],str) or d[k] not in options[i]): raise ValueError('Choose a valid icon.')
+    if part=='connectors' and CONNECTORS.get(d.get('front'),{}).get('mixed'):view='both'
     if type(d.get('tape'))!=int or d['tape'] not in DOTS:raise ValueError('Choose a tape width.')
     if type(d.get('length'))!=int or not 26<=d['length']<=150:raise ValueError('Length must be 26 to 150 mm.')
     txt=d.get('text','')

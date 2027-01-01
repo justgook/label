@@ -1,6 +1,7 @@
 """Catalogue checks for GitHub Actions and print-dot checks for local development."""
 import unittest
 import sys
+from xml.etree import ElementTree
 import labels
 import vectors
 
@@ -30,6 +31,24 @@ class ConnectorTests(unittest.TestCase):
         for key in ('cx_mf_F_3','cx_xt60_7','allen','<svg>'):
             with self.assertRaises(ValueError):
                 labels.validate(dict(part='connectors', front=key, text='test', length=35, tape=6))
+
+    def test_xt_mixed_faces(self):
+        def paths(key):
+            root = ElementTree.fromstring(vectors.SOURCES[key])
+            return [p.get('d') for p in root.findall('.//{*}path')]
+
+        mixed = labels.CONNECTORS['cx_xt30_2p2_FM']
+        self.assertEqual(mixed['options'], {'Variant':'2+2', 'Contact':'Mixed F/M'})
+        self.assertEqual(mixed['text'], 'XT30 2+2 F/M')
+        for sex in 'FM':
+            self.assertNotEqual(paths('cx_xt30_2p2_'+sex)[0], paths('cx_xt30_'+sex)[0])
+        for prefix in ('cx_xt30_', 'cx_xt30_2p2_', 'cx_xt60_'):
+            key = prefix+'FM'
+            self.assertTrue(labels.CONNECTORS[key]['mixed'])
+            self.assertEqual(paths(key), [paths(prefix+sex)[0] for sex in 'FM'])
+            design = dict(part='connectors', front=key, view='side', length=35, tape=6)
+            self.assertEqual(labels.validate(design)['view'], 'both')
+            self.assertEqual(labels.validate(dict(design, front=prefix+'F'))['view'], 'side')
 
     @unittest.skipUnless(sys.platform == 'darwin' and vectors.RESVG, 'Mac print renderer')
     def test_print_dots(self):

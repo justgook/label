@@ -113,6 +113,30 @@ def xt(sixty, male):
         profile += rect(24, 6, 5, 20)
     return (w, face), (47, profile)
 
+def xt30_2p2(male):
+    """XT30 (2+2) mating face and profile, with the signal pair on the right.
+
+    The keyed power cavity and the two signal contacts are enlarged for tape.
+    The male profile follows the right-angle PCB header, the female the cable end.
+    """
+    if male:
+        # Two solid power pins inside the shroud and two smaller signal pins.
+        face = (rect(0, 0, 78, 32)
+                + 'M4 4H46L52 10V22L46 28H4V4Z'
+                + rect(25, 23, 6, 5)
+                + hole(15, 16, 7) + hole(40, 16, 7)
+                + rect(56, 4, 18, 24) + rect(62, 8, 6, 5) + rect(62, 19, 6, 5))
+        side = 'M0 0H30V5H44V10H30V19H44V24H30V28H40V32H0Z'
+        return (78, face), (44, side)
+    # The cable half has two open sockets, a locating notch and a separate
+    # two-position signal block. The notch faces the key on the male half.
+    face = ('M0 0H25V6H32V0H50L58 8V24L50 32H0Z'
+            + hole(15, 16, 9) + hole(42, 16, 9)
+            + rect(62, 0, 20, 32) + rect(67, 4, 10, 9) + rect(67, 19, 10, 9))
+    side = ('M0 0H39V5H52V10H39V17H52V22H39V32H0V25H25V21H0Z'
+            + rect(0, 9, 24, 4))
+    return (82, face), (52, side)
+
 def strip(n, socket, rows):
     w = min(96, 7*n+2)
     if rows == 2:
@@ -177,12 +201,15 @@ def svg(title, views):
 def catalogue():
     """Only these keys are accepted by the print service. No client SVG is evaluated."""
     items = {}
-    def add(key, text, views, **options):
+    def add(key, text, views, *, mixed=False, **options):
         key = 'cx_'+family+'_'+key
         labels = [f'{v} {k.lower()}' if v.isdigit() else v for k,v in options.items()]
         name = ' · '.join([title, *labels])
-        items[key] = (dict(family=family, title=title, name=name, text=text,
-                           group=group, detail=detail, options=options), svg(name, views))
+        item = dict(family=family, title=title, name=name, text=text,
+                    group=group, detail=detail, options=options)
+        if mixed:
+            item['mixed'] = True
+        items[key] = item, svg(name, views)
 
     group = 'Wire to PCB'
     for family, title, pitch, default in [('xh','JST XH','2.50',2), ('ph','JST PH','2.00',3),
@@ -208,11 +235,16 @@ def catalogue():
                     Part='Housing', Contact=sex, Pins=str(n))
             add('crimp_'+suffix, f'{code} CR {suffix}', contact(male, family == 'mf'),
                 Part='Crimp', Contact=sex)
-    for family in ('xt30','xt60'):
+    for family, variant, prefix in [('xt30','2-pin',''), ('xt30','2+2','2p2_'), ('xt60','2-pin','')]:
         title = family.upper()
-        detail = 'AMASS · two poles · solder cups'
-        for male, sex in [(True,'Male'), (False,'Female')]:
-            add(sex[0], title+' '+sex[0], xt(family=='xt60', male), Contact=sex)
+        hybrid = variant == '2+2'
+        detail = 'AMASS · 2 power + 2 signal' if hybrid else 'AMASS · two poles · solder cups'
+        code = title + (' 2+2' if hybrid else '')
+        fields = {'Variant':variant} if family == 'xt30' else {}
+        male, female = (xt30_2p2(m) if hybrid else xt(family=='xt60',m) for m in (True,False))
+        add(prefix+'M', code+' M', male, **fields, Contact='Male')
+        add(prefix+'F', code+' F', female, **fields, Contact='Female')
+        add(prefix+'FM', code+' F/M', (female[0],male[0]), mixed=True, **fields, Contact='Mixed F/M')
 
     group = 'Wiring'
     family, title, detail = 'strip','Pin strip','2.54 mm header or socket'

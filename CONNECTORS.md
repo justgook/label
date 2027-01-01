@@ -5,6 +5,8 @@ Choose **Connectors**, pick a family, then choose the part and size. The control
 - **M** means a male pin or tab. **F** means a female socket or receptacle. This refers to the metal contact. The plastic shell can look like the opposite gender.
 - **CR** marks a loose crimp contact. **RA** means right angle. **MF3** abbreviates Micro-Fit 3.0.
 - **Face** and **Side** select one projection on a paired design. Use **Both** for the pair. A loose contact or lug has one silhouette.
+- For **XT30**, choose **2-pin** or **2+2** under **Variant**. The 2+2 version has two power contacts and two smaller signal contacts.
+- If you store both halves together, choose **Mixed F/M** under **Contact** for XT30 or XT60. One label shows the female face first and the male face second. You can still change their spacing or stack them in Advanced.
 - Ring and fork terminals use the stud size. The U-shaped fork is also called an open spade. The adjacent quick disconnect uses the width of the blade. Bullet connectors use the contact diameter.
 
 These are simplified identification marks for bins. The projections scale independently, and fine openings and pins are enlarged for narrow tape. Pin counts indicate the label options, not a manufacturer's complete ordering guide. Check the original drawings for dimensions, keying and mating parts.
@@ -23,6 +25,7 @@ The other silhouettes are new schematic drawings. The following references infor
 - JST [XH](https://www.jst-mfg.com/product/pdf/eng/eXH.pdf), [PH](https://www.jst-mfg.com/product/pdf/eng/ePH.pdf), [ZH](https://www.jst-mfg.com/product/pdf/eng/eZH.pdf) and [SM](https://www.jst-mfg.com/product/pdf/eng/eSM.pdf) housings and crimp contacts
 - [Molex Micro-Fit 3.0 family index](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/430/43045/430450201_sd.pdf?inline=) for the dual-row housings and 43030 and 43031 contacts
 - [KiCad AMASS index](https://kicad.github.io/footprints/Connector_AMASS), [XT30U](https://www.rotorama.com/assets/docs/bae76e5fdfd79e5ff9e41b743533a9f2/47768-1/amass-xt30u-konektor-manual-en.pdf) and [XT60](https://www.tme.eu/Document/2d152ced3b7a446066e6c419d84bb460/XT60%20SPEC.pdf) drawings
+- AMASS [XT30 (2+2)-F cable socket](https://www.china-amass.com/public/upload/20240608/620cb74a2ec5ac9f10e5a10cba8aa3e8.pdf) and [XT30PW (2+2)-M right-angle header](https://www.china-amass.com/public/upload/20240608/de5851c8aab643bce61911b73c16e601.pdf) for the 2+2 contact layout and profiles
 - TE Connectivity [ring and spade terminals](https://www.te.com/en/products/terminals-splices/ring-terminals-and-spade-terminals.html) and [quick disconnects](https://www.te.com/en/product-735160.html)
 
 ## Editing
