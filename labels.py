@@ -248,6 +248,7 @@ def compose(raw):
     icon_size=0
     auto=opts['iconHeight'] is None
     if keys:
+        grid=CONNECTORS.get(d['front'],{}).get('grid',1)
         target=icon_limit if auto else round(opts['iconHeight']*DPM)
         icon_size=min(target,icon_limit)
         # Retain useful room for type on short labels without capping its height.
@@ -257,7 +258,10 @@ def compose(raw):
             fraction=.39 if stack else .44
             if not old and d['part'] in ('nuts','inserts','motion','connectors') and not stack:
                 fraction=.61 if len(text)<=3 else .50
-            budget=min(budget-min_text,round(inner*fraction)) if auto else budget-min_text
+            # Round the soft width limit up to a full grid unit so a single
+            # dot of overflow doesn't shrink a 12-pin housing by a third.
+            cap=math.ceil(round(inner*fraction)/grid)*grid
+            budget=min(budget-min_text,cap) if auto else budget-min_text
         while icon_size>=7 and icon_width(icon_size)>budget:icon_size-=1
         if icon_size<7:raise ValueError('Too little space for icons. Reduce padding or gaps, or extend the label.')
         if auto and text:
@@ -267,9 +271,13 @@ def compose(raw):
             narrowest='condensed' if opts['face']=='auto' else opts['face']
             master=_master(text,narrowest)
             need=math.ceil(desired*master.width/master.height*(.78 if narrowest=='condensed' else .91))
-            floor=min(icon_size,14 if opts['textHeight'] else max(10,round(.78*min(38,icon_size))))
+            floor=14 if opts['textHeight'] else max(10,round(.78*min(38,icon_size)))
+            floor=min(icon_size,math.ceil(floor/grid)*grid)
             while icon_size>floor and inner-icon_width(icon_size)-lead<need:
                 icon_size-=1
+        # Keep repeating cells on whole printer dots, as in the web renderer.
+        if icon_size>=2*grid:
+            icon_size-=icon_size%grid
     draw=old_symbol if old else symbol
     icons=[draw(key,icon_size) for key in keys]
     group_width=icon_width(icon_size) if icons else 0

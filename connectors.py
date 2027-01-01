@@ -107,41 +107,14 @@ def sm_housing(n, male):
     return (w, face), (44, side)
 
 def dupont_housing(n):
-    """Single-row jumper shell, mating face and broad side with retaining tabs."""
-    # Fit the 110-dot icon area of a standard 35 mm label. Whole-dot
-    # pitches keep all channels identical after monochrome conversion.
-    pitch = max(4, min(12, 42//n))
-    slot = round(.75*pitch)
-    margin = 2 if (pitch-slot)%2 == 0 else 1.5
-    sw = pitch*n + 2*margin
-    step = min(16 + 12//n, (110 - 8 - sw)//n)
-    w = n*step
-    h = max(18, step)
-    def opening(x, p):
-        # The four facets around the square hole are reduced to two
-        # on narrow cells so the bevels and opening stay distinct.
-        a, b = p/2, h/2
-        d = p*.34 if step >= 14 else max(2, p*.44)
-        cuts = rect(x-d/2, 16-.18*h, d, .36*h)
-        for sign in (-1, 1):
-            cuts += (f'M{x-.7*a:g} {16+sign*.8*b:g}h{1.4*a:g}'
-                     f'l{-.34*a:g} {-sign*.26*b:g}h{-.72*a:g}Z')
-            if step >= 14:
-                cuts += (f'M{x+sign*.8*a:g} {16-.59*b:g}v{1.18*b:g}'
-                         f'l{-sign*.26*a:g} {-.23*b:g}v{-.72*b:g}Z')
-        return cuts
-    face = rect(0, 16-h/2, w, h) + row(n, w, opening, 0)
-
-    def window(x, _):
-        # Leave a black tongue in the middle of each recessed window.
-        gap = round(slot*.3)
-        return (f'M{x-slot/2:g} 24V11h{slot}V24h{-gap}V16'
-                f'h{2*gap-slot}V24Z')
-    first = margin + pitch/2
-    mark = min(4, first-1)
-    side = rect(0, 0, sw, 32) + row(n, sw, window, margin)
-    side += f'M{first:g} 2l{mark:g} 6h{-2*mark:g}Z'
-    return (w, face), (sw, side)
+    """One face with a uniform black border and one square cutout per pin."""
+    gap = 8
+    opening = 32 - 2*gap
+    pitch = opening + gap
+    width = n*pitch + gap
+    face = rect(0, 0, width, 32)
+    face += ''.join(rect(gap+i*pitch, gap, opening, opening) for i in range(n))
+    return ((width, face),)
 
 def housing(n, kind, male=False):
     if kind == 'sm':
@@ -293,7 +266,7 @@ def svg(title, views):
 def catalogue():
     """Only these keys are accepted by the print service. No client SVG is evaluated."""
     items = {}
-    def add(key, text, views, *, mixed=False, **options):
+    def add(key, text, views, *, mixed=False, grid=None, **options):
         key = 'cx_'+family+'_'+key
         labels = [f'{v} {k.lower()}' if v.isdigit() else v for k,v in options.items()]
         name = ' · '.join([title, *labels])
@@ -301,6 +274,8 @@ def catalogue():
                     group=group, detail=detail, options=options)
         if mixed:
             item['mixed'] = True
+        if grid:
+            item['grid'] = grid
         items[key] = item, svg(name, views)
 
     group = 'Wire to PCB'
@@ -363,7 +338,7 @@ def catalogue():
                     Rows=str(rows), **{'Pins per row':str(n)})
     family, title, detail = 'dupont','DuPont','2.54 mm jumper housing and contacts'
     for n in (3,1,2,*range(4,13)):
-        add(str(n), f'DP {n}P', housing(n, family), Part='Housing', Pins=str(n))
+        add(str(n), f'DP {n}P', housing(n, family), grid=4, Part='Housing', Pins=str(n))
     for male, sex in [(True,'M'),(False,'F')]:
         add('crimp_'+sex, 'DP CR '+sex, contact(male, True), Part='Crimp · '+sex)
     family, title, detail = 'block','Screw terminal','PCB terminal block'

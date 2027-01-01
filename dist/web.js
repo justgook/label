@@ -70,20 +70,24 @@ window.webRenderer=(()=>{
     }
     let h=0;
     if(keys.length){
+      const grid=catalog.connectors[d.front]?.grid??1;
       h=Math.min(limit,target);
       let budget=inner-lead;
       if(text){
         budget-=Math.max(8,Math.round(.8*text.length*6));
         const fraction=stack ? .39 : ['nuts','inserts','motion','connectors'].includes(d.part)?(text.length<=3 ? .61 : .50):.44;
-        if(auto)budget=Math.min(budget,Math.round(inner*fraction));
+        if(auto)budget=Math.min(budget,Math.ceil(Math.round(inner*fraction)/grid)*grid);
       }
       while(h>=7&&groupWidth(h)>budget)h--;
       if(h<7)throw Error('Too little space for icons. Reduce padding or gaps, or extend the label.');
       if(auto&&text){
         const narrow=type.at(-1),need=Math.ceil(desired*narrow.ratio*(narrow.face==='condensed' ? .78 : .91));
-        const floor=Math.min(h,o.textHeight?14:Math.max(10,Math.round(.78*Math.min(38,h))));
+        const minimum=o.textHeight?14:Math.max(10,Math.round(.78*Math.min(38,h)));
+        const floor=Math.min(h,Math.ceil(minimum/grid)*grid);
         while(h>floor&&inner-groupWidth(h)-lead<need)h--;
       }
+      // Use whole dots for the borders and gaps of repeating connector cells.
+      if(h>=2*grid)h-=h%grid;
     }
     const gw=groupWidth(h),gh=stack?2*h+gap:h,room=inner-gw-lead;
     let letters,tw=0,th=0;

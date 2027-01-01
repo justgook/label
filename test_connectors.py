@@ -33,33 +33,38 @@ class ConnectorTests(unittest.TestCase):
                 labels.validate(dict(part='connectors', front=key, text='test', length=35, tape=6))
 
     def test_dupont_housings(self):
-        sides = set()
         for n in range(1,13):
             key = f'cx_dupont_{n}'
             self.assertEqual(labels.CONNECTORS[key]['text'], f'DP {n}P')
-            self.assertIn(key, vectors.PAIRS)
-            self.assertLessEqual(vectors.symbol_width(key, 32), 110)
-            side = ElementTree.fromstring(vectors.SOURCES[key+'.side']).find('.//{*}path').get('d')
-            # Shell, one retaining window per pin and a pin 1 marker.
-            self.assertEqual(side.count('M'), n+2)
-            sides.add(side)
-        self.assertEqual(len(sides), 12)
+            self.assertNotIn(key, vectors.PAIRS)
+            svg = ElementTree.fromstring(vectors.SOURCES[key])
+            self.assertEqual(len(svg.findall('.//{*}path')), 1)
+            self.assertEqual(svg.find('.//{*}path').get('d').count('M'), n+1)
+            self.assertEqual(vectors.symbol_width(key, 32), 8+24*n)
 
-    @unittest.skipUnless(vectors.RESVG, 'SVG renderer')
-    def test_dupont_print_details(self):
-        def gaps(im, y):
-            line = ''.join('1' if im.getpixel((x,y)) else '0' for x in range(im.width))
-            return line.count('10')
-
+    @unittest.skipUnless(sys.platform == 'darwin' and vectors.RESVG, 'Mac print renderer')
+    def test_dupont_print_spacing(self):
         for n in range(1,13):
-            with self.subTest(pins=n):
-                face = vectors.symbol(f'cx_dupont_{n}.top', 32)
-                side = vectors.symbol(f'cx_dupont_{n}.side', 32)
-                # The four smallest sizes also show the left and right bevels.
-                self.assertEqual(gaps(face, 16), n*3 if n <= 4 else n)
-                self.assertEqual(gaps(side, 6), 1)
-                self.assertEqual(gaps(side, 13), n)
-                self.assertEqual(gaps(side, 20), 2*n)
+            key = f'cx_dupont_{n}'
+            for tape in (6,12):
+                with self.subTest(pins=n, tape=tape):
+                    im, metrics = labels.compose(dict(part='connectors', front=key,
+                        text=f'DP {n}P', length=35, tape=tape, view='side'))
+                    # Even a draft saved with the old side view uses one face.
+                    height = metrics['iconDots']
+                    gap = height//4
+                    self.assertEqual(height, 4*gap)
+                    self.assertGreaterEqual(gap, 3)
+                    left = metrics['left'] - labels.MARGIN
+                    width = (3*n+1)*gap
+                    icon = im.crop((left,0,left+width,im.height))
+                    icon = icon.crop(icon.getbbox())
+                    self.assertEqual(icon.size, (width,height))
+                    solid = '1'*width
+                    cut = '1'*gap + ('0'*(2*gap) + '1'*gap)*n
+                    rows = [''.join('1' if icon.getpixel((x,y)) else '0' for x in range(width))
+                            for y in range(height)]
+                    self.assertEqual(rows, [solid]*gap + [cut]*(2*gap) + [solid]*gap)
 
     def test_sm_housings(self):
         def path(key, view):
