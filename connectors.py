@@ -244,7 +244,13 @@ def catalogue():
         male, female = (xt30_2p2(m) if hybrid else xt(family=='xt60',m) for m in (True,False))
         add(prefix+'M', code+' M', male, **fields, Contact='Male')
         add(prefix+'F', code+' F', female, **fields, Contact='Female')
-        add(prefix+'FM', code+' F/M', (female[0],male[0]), mixed=True, **fields, Contact='Mixed F/M')
+        mixed = dict(fields, Contact='Mixed F/M')
+        if hybrid:
+            # The shrouded face shows all four pins clearly on 6 mm tape.
+            # List it first for new designs. Keep the two-face key for saved jobs.
+            add(prefix+'FM_face', code+' F/M', (male[0],), mixed=True, **mixed, Icon='Single face')
+            mixed['Icon'] = 'Both faces'
+        add(prefix+'FM', code+' F/M', (female[0],male[0]), mixed=True, **mixed)
 
     group = 'Wiring'
     family, title, detail = 'strip','Pin strip','2.54 mm header or socket'

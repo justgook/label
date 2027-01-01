@@ -6,7 +6,7 @@ Choose **Connectors**, pick a family, then choose the part and size. The control
 - **CR** marks a loose crimp contact. **RA** means right angle. **MF3** abbreviates Micro-Fit 3.0.
 - **Face** and **Side** select one projection on a paired design. Use **Both** for the pair. A loose contact or lug has one silhouette.
 - For **XT30**, choose **2-pin** or **2+2** under **Variant**. The 2+2 version has two power contacts and two smaller signal contacts.
-- If you store both halves together, choose **Mixed F/M** under **Contact** for XT30 or XT60. One label shows the female face first and the male face second. You can still change their spacing or stack them in Advanced.
+- If you store both halves together, choose **Mixed F/M** under **Contact** for XT30 or XT60. For XT30 2+2, **Single face** shows the four pins at a larger size and keeps **XT30 2+2 F/M** as the text. Choose **Both faces** to show the socket and pin faces together. Standard XT30 and XT60 mixed labels always show both faces.
 - Ring and fork terminals use the stud size. The U-shaped fork is also called an open spade. The adjacent quick disconnect uses the width of the blade. Bullet connectors use the contact diameter.
 
 These are simplified identification marks for bins. The projections scale independently, and fine openings and pins are enlarged for narrow tape. Pin counts indicate the label options, not a manufacturer's complete ordering guide. Check the original drawings for dimensions, keying and mating parts.

@@ -37,9 +37,18 @@ class ConnectorTests(unittest.TestCase):
             root = ElementTree.fromstring(vectors.SOURCES[key])
             return [p.get('d') for p in root.findall('.//{*}path')]
 
-        mixed = labels.CONNECTORS['cx_xt30_2p2_FM']
-        self.assertEqual(mixed['options'], {'Variant':'2+2', 'Contact':'Mixed F/M'})
-        self.assertEqual(mixed['text'], 'XT30 2+2 F/M')
+        # The editor picks the first matching design when changing contact.
+        choices = [key for key, item in labels.CONNECTORS.items()
+                   if item['family']=='xt30' and item['options']['Variant']=='2+2' and item.get('mixed')]
+        self.assertEqual(choices, ['cx_xt30_2p2_FM_face', 'cx_xt30_2p2_FM'])
+        single, pair = choices
+        self.assertEqual(labels.CONNECTORS[single]['options'],
+                         {'Variant':'2+2', 'Contact':'Mixed F/M', 'Icon':'Single face'})
+        self.assertEqual(labels.CONNECTORS[pair]['options']['Icon'], 'Both faces')
+        self.assertNotIn(single, vectors.PAIRS)
+        self.assertEqual(paths(single), [paths('cx_xt30_2p2_M')[0]])
+        for key in choices:
+            self.assertEqual(labels.CONNECTORS[key]['text'], 'XT30 2+2 F/M')
         for sex in 'FM':
             self.assertNotEqual(paths('cx_xt30_2p2_'+sex)[0], paths('cx_xt30_'+sex)[0])
         for prefix in ('cx_xt30_', 'cx_xt30_2p2_', 'cx_xt60_'):
