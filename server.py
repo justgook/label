@@ -8,7 +8,8 @@ import labels, printer
 
 ROOT=Path(__file__).resolve().parent/'dist'
 files={'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/ui.css':('ui.css','text/css'),
-       '/history.js':('history.js','text/javascript'),'/brand.svg':('brand.svg','image/svg+xml')}
+       '/history.js':('history.js','text/javascript'),'/links.js':('links.js','text/javascript'),
+       '/brand.svg':('brand.svg','image/svg+xml')}
 usb=threading.Lock()
 state=threading.RLock()
 pending=None

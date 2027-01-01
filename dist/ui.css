@@ -43,9 +43,11 @@ main{padding:24px 0 40px}
 }
 .stageTitle{position:absolute;top:18px;left:22px;font-size:.875rem;font-weight:600;gap:8px;color:#434c57}
 .stageTitle svg{width:17px;height:17px}
-#enlarge{position:absolute;right:13px;top:12px;background:#ffffffa8;border:1px solid #d3d9df;z-index:2}
-#enlarge:hover{background:#fff}
-#enlarge svg{width:17px}
+.previewTools{position:absolute;right:13px;top:12px;display:flex;align-items:center;gap:7px;z-index:2}
+.previewTools button{background:#ffffffa8;border:1px solid #d3d9df}
+.previewTools button:hover{background:#fff}
+.previewTools svg{width:17px}
+#copyLink{width:auto;padding:0 10px;gap:6px;font-size:.83rem}
 #stage.large{height:clamp(340px,64vh,720px)}
 #measure{position:relative;transform:translate(-9px,1px)}
 #proof{border-radius:2px;box-shadow:0 1px 3px #111b2720,0 6px 12px #111b2714,0 16px 28px -12px #111b2730;width:100%;height:100%;display:block}
@@ -175,7 +177,7 @@ dialog p{font-size:.94rem}
   .mast{gap:3px}h1{font-size:1.22rem;gap:7px}
   .inputs{grid-template-columns:1fr 1fr;gap:10px}
   .textGroup{grid-column:span 2}
-  .stageTitle{top:13px;left:14px;font-size:.8rem}#enlarge{top:7px;right:7px}
+  .stageTitle{top:13px;left:14px;font-size:.8rem}.previewTools{top:7px;right:7px}
   #stage{height:180px}.ruler{font-size:.75rem}.tall{left:calc(100% + 13px)}
   .long{top:calc(100% + 19px)}
   #measure{transform:translate(-11px,3px)}
@@ -224,7 +226,7 @@ dialog p{font-size:.94rem}
 }
 
 /* Layout controls stay close to the live proof. */
-#textMeasure{position:absolute;top:20px;right:60px;font-size:.83rem;color:#515e6b;background:var(--paper);padding:0 6px;font-variant-numeric:tabular-nums}
+#textMeasure{font-size:.83rem;color:#515e6b;background:var(--paper);padding:0 6px;font-variant-numeric:tabular-nums}
 #layoutToggle{margin:0 11px 0 auto;gap:6px;border:1px solid var(--line);padding:5px 10px}
 #layoutToggle[aria-expanded=true]{background:var(--faint);border-color:#ffb695;color:#aa340b}
 #layoutToggle.changed:after{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent)}
@@ -264,7 +266,7 @@ dialog p{font-size:.94rem}
 }
 @media(max-width:660px){
   #layoutToggle{font-size:.83rem;padding:4px 7px;margin-right:6px}
-  #textMeasure{top:14px;right:47px;font-size:.78rem}
+  #textMeasure{font-size:.78rem}
   #advanced{padding:13px 12px;margin-bottom:14px}
   .tuneGrid{gap:12px}
   .spaces{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -272,6 +274,15 @@ dialog p{font-size:.94rem}
   .unit{padding:0 5px}
   .dimension>div{gap:6px}
   .tuneHeader{margin-bottom:8px}
+}
+@media(max-width:440px){
+  #copyLink{width:34px;padding:0}
+  #copyLink span{display:none}
+}
+@media(max-width:355px){
+  .stageTitle svg{display:none}
+  .previewTools{gap:4px}
+  #textMeasure{padding:0 2px}
 }
 @media(min-width:486px) and (max-width:660px){
   .spaces{grid-template-columns:repeat(4,minmax(0,1fr));font-size:.825rem}

@@ -4,6 +4,7 @@ const storagePrefix=web?'labelbench.web.':'bench.';
 const printedJobs=new PrintHistory(storagePrefix+'history');
 const $=id=>document.getElementById(id);
 const paths={
+  link:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19',
   history:'M3 4v5h5 M3.5 9a9 9 0 1 1 0 6 M12 7v5l3 2',
   usb:'M12 19V3m-3 3 3-3 3 3 M12 16l-6-5V8 M12 13l6-5V5 M4.5 7a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0 M16.5 3.5h3v3h-3z M10 20a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   download:'M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5',
@@ -39,7 +40,7 @@ const save=(key,obj)=>{try{localStorage.setItem(storagePrefix+key,JSON.stringify
 const mm=t=>t===4?'3.5':String(t);
 const count=items=>items.reduce((s,d)=>s+d.copies,0);
 const amount=n=>n+' label'+(n===1?'':'s');
-let catalog,parts,icons,device={},draft,preview=null,lastGood='',revision=0,previewTimer;
+let catalog,parts,icons,links,device={},draft,preview=null,lastGood='',revision=0,previewTimer;
 let queue=read('queue',[]),ticket=read('ticket',null),running=null,submitting=false,checking=false,noticeTimer,pollTimer,notified=null;
 const unique=()=>crypto.randomUUID();
 const first=options=>Object.keys(options)[0]??null;
@@ -59,7 +60,7 @@ function current(){
 // Each motion model has a distinct size, so remember its own editable text.
 const motionText=key=>draft.motionLabels[key]??catalog.motion[key].text;
 const connectorText=key=>draft.connectorLabels[key]??catalog.connectors[key].text;
-function prefs(){
+function prefs(saveDraft){
   if(draft.part==='motion')draft.motionLabels[activeChoice().front]=$('text').value;
   else if(draft.part==='connectors'){
     const key=activeChoice().front;
@@ -67,7 +68,7 @@ function prefs(){
     draft.connectorLabels[key]=$('text').value;
   }
   else draft.hardwareText=$('text').value;
-  save('draft',{...draft,text:$('text').value,length:+$('length').value||35,tape:+$('tape').value});
+  if(saveDraft)save('draft',{...draft,text:$('text').value,length:+$('length').value||35,tape:+$('tape').value});
 }
 function selection(part,saved={}){
   const [, , ,tops,sides]=parts[part];
@@ -117,9 +118,37 @@ function defaults(saved={}){
     connectorLabels:{...saved.connectorLabels},connectorKeys:{...saved.connectorKeys},
     tape:saved.tape??6,length:saved.length??35,manualTape:!!saved.manualTape};
 }
-function loadInputs(){
+function loadInputs(saveDraft=true){
   for(const key of ['text','length','tape'])$(key).value=draft[key];
-  loadLayout();buildPickers();schedule();
+  loadLayout();buildPickers();schedule(saveDraft);
+}
+// A shared label stays in this tab until the recipient edits it.
+function loadLink(){
+  try{
+    const design=links.decode(location.hash);
+    if(!design)return false;
+    const {choice,...settings}=design;
+    Object.assign(draft,settings,{manualTape:true});
+    draft.chosen[design.part]=choice;
+    $('copies').value=1;
+    return true;
+  }catch(e){notify(e.message,true);return false}
+}
+function updateLink(){
+  const hash=links.encode(current(),activeChoice());
+  if(location.hash!==hash){
+    // Keep Back useful even when editing text or dragging a slider.
+    try{history.replaceState(history.state,'',hash)}
+    catch{notify('Could not update the address. Use Copy link to share this label.',true)}
+  }
+}
+async function copyLink(){
+  const url=new URL(web?location.href:'https://justgook.github.io/label/');
+  url.hash=links.encode(current(),activeChoice());
+  try{
+    await navigator.clipboard.writeText(url.href);
+    notify('Label link copied.');
+  }catch{window.prompt('Copy the label link',url.href)}
 }
 function notify(text,error=false,permanent=false){
   clearTimeout(noticeTimer);
@@ -499,8 +528,8 @@ function sizeProof(){
   stage.style.setProperty('--needed',Math.ceil(w*preview.height/preview.width+pad)+'px');
   area.style.width=w+'px';area.style.height=Math.round(w*preview.height/preview.width)+'px';
 }
-function schedule(){
-  prefs();const label=current(),id=++revision;
+function schedule(saveDraft=true){
+  prefs(saveDraft);const label=current(),id=++revision,hash=location.hash;
   layoutControls(label);lastGood='';buttons();clearTimeout(previewTimer);
   previewTimer=setTimeout(async()=>{
     try{
@@ -511,6 +540,7 @@ function schedule(){
       $('proof').alt=describe(label);
       $('horizontal').textContent=label.length+' mm';$('vertical').textContent=mm(label.tape)+' mm';
       $('problem').hidden=true;$('measure').hidden=false;sizeProof();
+      if(location.hash===hash)updateLink();
     }catch(e){
       if(id!==revision)return;
       $('measure').hidden=true;$('problem').hidden=false;$('textMeasure').hidden=true;
@@ -551,7 +581,9 @@ function buttons(){
   if(!draft)return;
   const d=current(),busy=printing();
   if($('printHistory').open)historyButtons();
-  const good=lastGood===JSON.stringify(d)&&$('copies').checkValidity()&&+$('copies').value>0;
+  const ready=lastGood===JSON.stringify(d);
+  $('copyLink').disabled=!ready;
+  const good=ready&&$('copies').checkValidity()&&+$('copies').value>0;
   const total=count(queue),n=+$('copies').value;
   const otherWidth=queue.length&&queue[0].tape!==d.tape;
   $('add').disabled=busy||!good;
@@ -923,8 +955,7 @@ async function printUSB(batch,repeat){
 function exportError(){
   notify('Could not export this image. Try fewer copies or a smaller sheet.',true);
 }
-// The fragment is read only by the local editor. No cross-origin printer API,
-// automatic imports, print commands or remote images.
+// The Mac handoff has a separate fragment and always requires review.
 function openLocal(items,kind){
   const data=encodeURIComponent(JSON.stringify({kind,items}));
   window.open('http://127.0.0.1:7710/#labelbench='+data,'_blank','noopener,noreferrer');
@@ -949,11 +980,7 @@ function reviewDesign(items,batch){
     dialog.showModal();
   });
 }
-async function receiveDesign(){
-  const prefix='#labelbench=';
-  if(!location.hash.startsWith(prefix))return;
-  const data=location.hash.slice(prefix.length);
-  history.replaceState(null,'',location.pathname);
+async function receiveDesign(data){
   const invalid='Cannot open these labels. Check the design and update the local app.';
   try{
     if(data.length>300000)throw Error(invalid);
@@ -984,8 +1011,13 @@ async function receiveDesign(){
 }
 function bind(){
   bindLayout();bindHistory();
+  $('copyLink').onclick=copyLink;
+  window.addEventListener('hashchange',()=>{
+    if(loadLink())loadInputs(false);
+    else if(lastGood)updateLink();
+  });
   $('reset').onclick=()=>{const tape=+$('tape').value;draft=defaults();draft.tape=tape;$('copies').value=1;loadInputs()};
-  $('text').oninput=$('length').oninput=schedule;
+  $('text').oninput=$('length').oninput=()=>schedule();
   $('tape').onchange=()=>{draft.manualTape=true;schedule()};
   $('copies').oninput=buttons;
   for(const b of document.querySelectorAll('[data-step]')){
@@ -1019,9 +1051,15 @@ function bind(){
 async function start(){
   catalog=await request('catalogue');
   ({parts,icons}=catalog);indexConnectors();
+  links=new LabelLinks(catalog);
   draft=defaults(read('draft',{}));
+  // Capture a pending Mac import before the first preview updates the URL.
+  const prefix='#labelbench=';
+  const handoff=!web&&location.hash.startsWith(prefix)?location.hash.slice(prefix.length):null;
+  if(handoff!==null)history.replaceState(history.state,'',location.pathname+location.search);
+  const shared=handoff===null&&loadLink();
   bind();if(web)configureWeb();
-  loadInputs();drawQueue();await refresh();
-  if(!web)await receiveDesign();
+  loadInputs(!shared);drawQueue();await refresh();
+  if(handoff!==null)await receiveDesign(handoff);
 }
 start().catch(e=>{console.error(e);$('problem').textContent=web?'Cannot load Labelbench. Reload this page.':'Reopen Labelbench on this Mac, then reload the page.'});
