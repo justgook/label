@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labelbench — PT-P710BT</title><link rel="icon" href="/brand.svg"><link rel="stylesheet" href="/ui.css"><script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap mast">
+  <h1><img src="/brand.svg" alt="" width="38" height="38">Labelbench</h1>
+  <div class="connection"><span id="led"></span><strong>PT-P710BT</strong><span id="connection">Checking USB…</span></div>
+  <button class="bare" id="recheck" aria-label="Refresh USB status" title="Refresh USB status"><i data-icon="refresh"></i></button>
+  <div class="divider"></div>
+  <button class="bare" id="help" aria-label="Printing help" title="Printing help"><i data-icon="help"></i></button>
+</div></header>
+<main class="wrap">
+  <section id="stage" class="card" aria-label="Label preview">
+    <div class="stageTitle"><i data-icon="focus"></i>Label preview</div>
+    <span id="textMeasure" hidden></span>
+    <button id="enlarge" class="bare" title="Enlarge preview" aria-label="Enlarge preview" aria-expanded="false"><i data-icon="expand"></i></button>
+    <div id="measure" hidden>
+      <img id="proof" alt="Label preview" draggable="false">
+      <div class="ruler long"><span id="horizontal"></span></div>
+      <div class="ruler tall"><span id="vertical"></span></div>
+    </div>
+    <div id="problem" role="status">Preparing preview…</div>
+  </section>
+  <div class="workspace">
+    <section class="card editor">
+      <div class="titlebar"><h2>Label settings</h2>
+          <button class="link" id="layoutToggle" aria-expanded="false" aria-controls="advanced"><i data-icon="sliders"></i>Advanced</button>
+          <button class="link" id="reset" title="Reset design and length"><i data-icon="reset"></i>Reset</button></div>
+      <fieldset id="fields">
+        <div class="inputs">
+          <label for="text" class="textGroup">Label text<input type="text" autocomplete="off" spellcheck="false" maxlength="60" id="text" value="M3x10" placeholder="Enter text"></label>
+          <div class="group"><label for="length">Length</label><div class="step"><button data-step="length" data-amount="-1" aria-label="Shorten label"><i data-icon="minus"></i></button><input id="length" type="number" min="26" max="150" value="35"><span>mm</span><button data-step="length" data-amount="1" aria-label="Lengthen label"><i data-icon="plus"></i></button></div></div>
+          <label for="tape">Tape width<span class="select"><select id="tape"><option value="4">3.5 mm</option><option selected value="6">6 mm</option><option value="9">9 mm</option><option value="12">12 mm</option><option value="18">18 mm</option><option value="24">24 mm</option></select><i data-icon="chev"></i></span></label>
+        </div>
+        <section id="advanced" aria-label="Advanced layout" hidden>
+          <div class="tuneHeader"><strong>Size &amp; spacing</strong><button class="link" id="restoreLayout">Reset layout</button></div>
+          <div class="tuneGrid">
+            <div class="dimension" id="textGroup">
+              <div><label for="textHeight">Text height</label><button class="auto" id="textAuto" aria-label="Automatic text height" aria-pressed="true">Auto</button></div>
+              <div><input id="textSlide" type="range" min="1" step="0.1" max="18.1" aria-label="Adjust text height">
+              <span class="unit"><input id="textHeight" type="number" step="0.1" min="1" max="18.1" inputmode="decimal">mm</span></div>
+            </div>
+            <div class="dimension" id="iconGroup">
+              <div><label for="iconHeight">Icon height</label><button class="auto" id="iconAuto" aria-label="Automatic icon height" aria-pressed="true">Auto</button></div>
+              <div><input id="iconSlide" type="range" min="1" step="0.1" max="18.1" aria-label="Adjust icon height">
+              <span class="unit"><input id="iconHeight" type="number" step="0.1" min="1" max="18.1" inputmode="decimal">mm</span></div>
+            </div>
+            <label for="face">Typeface<span class="select"><select id="face"><option value="auto">Auto fit</option><option value="standard">Arial Bold</option><option value="narrow">Arial Narrow</option><option value="condensed">DIN Condensed</option></select><i data-icon="chev"></i></span></label>
+            <label for="arrange">Icon layout<span class="select"><select id="arrange"><option value="row">Side by side</option><option value="stack">Stacked</option></select><i data-icon="chev"></i></span></label>
+            <div class="spaces">
+              <label for="endPad" title="Minimum space at each end, including the 2 mm feed">End padding<span class="unit"><input type="number" id="endPad" inputmode="decimal" min="2" max="10" step=".1">mm</span></label>
+              <label for="edgePad" title="Additional space above and below the artwork inside the printable band">Top &amp; bottom<span class="unit"><input type="number" id="edgePad" inputmode="decimal" min="0" max="8" step=".1">mm</span></label>
+              <label for="iconGap" title="Clear to restore automatic spacing">Icon gap<span class="unit"><input type="number" id="iconGap" inputmode="decimal" min="0" max="8" step=".1">mm</span></label>
+              <label for="textGap">Text gap<span class="unit"><input type="number" id="textGap" inputmode="decimal" min="0" max="8" step=".1">mm</span></label>
+            </div>
+            <div><span id="hAlign">Horizontal</span><div class="align" id="horizontalAlign" role="group" aria-labelledby="hAlign"></div></div>
+            <div><span id="vAlign">Vertical</span><div class="align" id="verticalAlign" role="group" aria-labelledby="vAlign"></div></div>
+          </div>
+          <p id="actual" aria-live="polite"></p>
+          <p id="limitInfo" hidden></p>
+        </section>
+        <div id="parts" role="group" aria-label="Hardware type"></div>
+        <div id="rows"></div>
+      </fieldset>
+    </section>
+    <aside>
+      <section class="card settings">
+        <div class="titlebar"><h2>Print</h2><div class="count"><label for="copies">Copies</label><div class="step small"><button data-step="copies" data-amount="-1" aria-label="Fewer copies"><i data-icon="minus"></i></button><input type="number" min="1" max="99" id="copies" value="1"><button data-step="copies" data-amount="1" aria-label="More copies"><i data-icon="plus"></i></button></div></div></div>
+        <label class="hold" for="hold"><i data-icon="scissors"></i>Hold last label<input class="toggle" type="checkbox" role="switch" id="hold" aria-describedby="hint"></label>
+        <p id="hint">Save tape by leaving the last label in the Cube until the next print.</p>
+        <div class="callout" id="held" hidden>Last label held. Print again or press the Cube’s power button twice quickly to release it.<button class="link" id="released">Dismiss</button></div>
+        <div class="callout" id="printerError" hidden></div>
+        <button id="print" class="btn primary" disabled><i data-icon="printer"></i>Print now</button>
+        <button id="add" class="btn" disabled><i data-icon="plus"></i>Add to queue</button>
+      </section>
+      <section class="card queue">
+        <div class="titlebar"><h2>Print queue <span id="amount">0</span></h2><button class="link" id="clear" hidden>Clear</button></div>
+        <div id="empty"><i data-icon="tray"></i><div><strong>Your queue is empty</strong><p>Group labels to save tape.</p></div></div>
+        <div id="queue"></div>
+        <div id="batch" hidden>
+          <div class="sum"><span id="total"></span><span id="summary"></span></div>
+          <button id="printAll" class="btn dark"><i data-icon="printer"></i>Print queue</button>
+          <p id="qhint"></p>
+        </div>
+      </section>
+    </aside>
+  </div>
+  <div id="notice" hidden role="status" aria-live="polite"></div>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+<div class="titlebar"><h2 id="guideTitle">Printing with your Cube</h2><button class="bare" id="close" aria-label="Close help"><i data-icon="close"></i></button></div>
+<h3>Connect over USB</h3><p>Power on the PT-P710BT, plug in a data cable and click refresh in the header. Labelbench reads the tape and sends labels directly from this Mac. You can design and queue while offline.</p>
+<h3>Design for the shelf</h3><p>The 35 mm default leaves 1–1.5 mm per side on a 37–38 mm shelf. Dimensions are nominal. Text shrinks to fit. Use the switches to hide the artwork for text-only labels.</p>
+<h3>Choose a part</h3><p>Hover over an icon or use Tab to see its name. For screws, choose a drive and one head profile from either the Machine or Wood row. Hex and flange heads automatically pair with their matching drives. Nuts show both views when available. Choose Top or Side for a single view. Washers and wing nuts use a single drawing. Inserts start with the original center knurl. Select End knurl for a smooth middle and two textured ends.</p>
+<p>Under Nuts, choose Roll-in ball for the long spring-loaded nut with an offset hole. Hammerhead has a centered hole and tapered shoulders. Drop-in is the round-ended version with a centered hole.</p>
+<h3>Motion</h3><p>Choose a bearing, pulley or idler. Each part remembers its own label text. For example, 20T×9 means 20 teeth for a 9 mm belt. IDL marks an idler. Use Both, Top or Side to choose the views to print.</p>
+<p>Most hardware artwork comes from <a href="https://label.alch.shop/" target="_blank" rel="noopener noreferrer">ALCH’s ModuBOX generator</a>. The T-slot drawings come from <a href="https://github.com/countspongebob/gridfinity-labels-open" target="_blank" rel="noopener noreferrer">Gridfinity Parts Bin Label Generator</a> and <a href="https://github.com/nophead/NopSCADlib" target="_blank" rel="noopener noreferrer">NopSCADlib</a>. Motion drawings also use NopSCADlib models. All artwork is stored locally.</p>
+<h3>Adjust the layout</h3><p>Open Advanced to set text and icon heights in millimetres. Auto follows the available print height. Auto fit chooses a narrower typeface when needed. Stack the two icons to make room for taller text. The preview reports the actual ink height after fitting.</p>
+<p>End padding includes the 2 mm feed on each side. Top and bottom padding adds space inside the printable band. Clear Icon gap to restore the original spacing. Alignment moves the group wherever there is space. Reset layout keeps the text and selected icons.</p>
+<h3>Print a batch</h3><p>Choose the number of copies and add each design to the queue. Use the same tape width throughout. A single job cuts between labels and saves roughly 25 mm of blank tape for each extra label. Click a queued design to reuse it.</p>
+<h3>Hold the last label</h3><p>Turn this on to save tape between jobs. Each print releases the previous label. To finish, turn it off before the final print, or quickly press the Cube’s power button twice to feed and cut the held label. Release it before swapping cassettes.</p>
+<p class="fine">Your designs and queue stay in this browser on this Mac. Up to 99 labels per job.</p>
+</dialog>
+</body></html>

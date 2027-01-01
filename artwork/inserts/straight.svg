@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#000">
+  <title>Straight insert</title>
+  <desc>Labelbench</desc>
+  <rect width="32" height="32" rx="2"/>
+  <path stroke="white" fill="none" stroke-width="2" d="M2 1L6 12 M8 1L12 12 M14 1L18 12 M20 1L24 12 M26 1L30 12
+     M2 31L6 20 M8 31L12 20 M14 31L18 20 M20 31L24 20 M26 31L30 20"/>
+</svg>

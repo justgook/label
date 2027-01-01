@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4.5 -2.2 10.1 4.4" fill="#000">
+  <title>Slide-in T-nut</title>
+  <desc>Gridfinity Parts Bin Label Generator by countspongebob, metric.scad v115. OpenSCAD projection split into two SVG groups by Labelbench. https://github.com/countspongebob/gridfinity-labels-open/blob/main/metric.scad · CC BY-NC-SA 4.0 · https://creativecommons.org/licenses/by-nc-sa/4.0/</desc>
+  <g id="top" data-box="-4.5 -2.2 5 4.4">
+    <path fill-rule="evenodd" d="M0.5 -2.2L-4.5 -2.2L-4.5 2.2L0.5 2.2Z M-2.24386 1.22598L-2.47835 1.15485L-2.69446 1.03934L-2.88388 0.883883L-3.03934 0.694463L-3.15485 0.478354L-3.22598 0.243863L-3.25 -0L-3.22598 -0.243863L-3.15485 -0.478354L-3.03934 -0.694463L-2.88388 -0.883883L-2.69446 -1.03934L-2.47835 -1.15485L-2.24386 -1.22598L-2 -1.25L-1.75614 -1.22598L-1.52165 -1.15485L-1.30554 -1.03934L-1.11612 -0.883883L-0.960663 -0.694463L-0.845151 -0.478354L-0.774018 -0.243863L-0.75 -0L-0.774018 0.243863L-0.845151 0.478354L-0.960663 0.694463L-1.11612 0.883883L-1.30554 1.03934L-1.52165 1.15485L-1.75614 1.22598L-2 1.25Z"/>
+  </g>
+  <g id="side" data-box="2 -2.2 3.6 4.4">
+    <path fill-rule="evenodd" d="M5.6 0.6L4.55 0.6L4.55 -2.2L3.05 -2.2L3.05 0.6L2 0.6L2 2.2L5.6 2.2Z"/>
+  </g>
+</svg>

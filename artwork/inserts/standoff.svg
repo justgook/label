@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#000">
+  <title>Standoff</title>
+  <desc>Labelbench</desc>
+  <rect width="7" height="32" rx="1.5"/>
+  <rect x="10" width="12" height="32" rx="1.5"/>
+  <rect x="25" width="7" height="32" rx="1.5"/>
+</svg>

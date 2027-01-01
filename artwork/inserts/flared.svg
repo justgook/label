@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 32" fill="#000">
+  <title>Flanged insert</title>
+  <desc>Labelbench</desc>
+  <rect width="46" height="6" rx=".8"/>
+  <rect x="7" y="5" width="32" height="27" rx="1.5"/>
+  <path stroke="white" fill="none" stroke-width="2" d="M9 7L13 14 M15 7L19 14 M21 7L25 14 M27 7L31 14 M33 7L37 14
+     M9 31L13 20 M15 31L19 20 M21 31L25 20 M27 31L31 20 M33 31L37 20"/>
+</svg>

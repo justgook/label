@@ -1,0 +1,639 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const paths={
+  sliders:'M3 7h3m5 0h10 M3 17h10m5 0h3 M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+  left:'M4 4v16 M8 8h12 M8 12h8 M8 16h12',
+  center:'M4 6h16 M7 10h10 M4 14h16 M7 18h10',
+  right:'M20 4v16 M4 8h12 M8 12h8 M4 16h12',
+  top:'M4 4h16 M8 8v12 M12 8v8 M16 8v12',
+  middle:'M4 12h16 M8 5v4 M8 15v4 M16 6v3 M16 15v3',
+  bottom:'M4 20h16 M8 4v12 M12 8v8 M16 4v12',
+  refresh:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-14-4 M4 13a8 8 0 0 0 14 4',
+  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5 M12 17h.01',
+  focus:'M9 3H4a1 1 0 0 0-1 1v5 M15 3h5a1 1 0 0 1 1 1v5 M3 15v5a1 1 0 0 0 1 1h5 M21 15v5a1 1 0 0 1-1 1h-5 M7 9h10v6H7Z',
+  expand:'M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6',
+  shrink:'M9 3v6H3 M15 3v6h6 M15 21v-6h6 M9 21v-6H3',
+  printer:'M6 8V3h12v5 M6 18H3a1 1 0 0 1-1-1v-7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v7a1 1 0 0 1-1 1h-3 M6 14h12v7H6Z M18 11h.2',
+  reset:'M4 4v6h6 M4 10a8.4 8.4 0 1 1 1.7 8',
+  plus:'M5 12h14 M12 5v14',minus:'M5 12h14',chev:'M6 9l6 6 6-6',close:'M6 6l12 12M6 18L18 6',
+  scissors:'M9 6A3 3 0 1 1 3 6a3 3 0 1 1 6 0 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M8 8l13 13 M8 16L21 3',
+  tray:'M3 13 6 5a2 2 0 0 1 2-1h8a2 2 0 0 1 2 1l3 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 13h5l1.5 3h5l1.5-3h5 M9 8h6 M8 10.5h8',
+  screws:'M4 5l1-1a3 3 0 0 1 4 0l5 5-5 5-5-5a3 3 0 0 1 0-4z M11 12l8 9 2-2-9-8 M14 16l2-2 M17 19l2-2 M6 11l5-5',
+  nuts:'M12 2l9 5v10l-9 5-9-5V7Z M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  washers:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  inserts:'M5 6c0-4 14-4 14 0s-14 4-14 0v12c0 4 14 4 14 0V6 M5 10c0 4 14 4 14 0 M5 15c0 4 14 4 14 0',
+  motion:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M12 5.3v.2 M12 18.5v.2 M5.3 12h.2 M18.5 12h.2 M7.25 7.25l.16.16 M16.59 16.59l.16.16 M7.25 16.75l.16-.16 M16.59 7.41l.16-.16',
+  remove:'M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14 M10 10v6 M14 10v6'
+};
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(n=>n.outerHTML=icon(n.dataset.icon));
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('bench.'+key))??fallback}catch{return fallback}};
+const save=(key,obj)=>{try{localStorage.setItem('bench.'+key,JSON.stringify(obj))}catch{notify('Browser storage unavailable. Keep this page open.',true)}};
+const mm=t=>t===4?'3.5':String(t);
+const count=items=>items.reduce((s,d)=>s+d.copies,0);
+const amount=n=>n+' label'+(n===1?'':'s');
+let catalog,parts,icons,device={},draft,preview=null,lastGood='',revision=0,previewTimer;
+let queue=read('queue',[]),ticket=read('ticket',null),running=null,submitting=false,checking=false,noticeTimer,pollTimer,notified=null;
+const unique=()=>crypto.randomUUID();
+const first=options=>Object.keys(options)[0]??null;
+const paired=key=>catalog.paired.includes(key);
+const heatPair=d=>d.front==='heatset_nut.top'&&['heatset_nut.side','end_knurl.side'].includes(d.side);
+const activeChoice=()=>draft.chosen[draft.part];
+function current(){
+  const c=activeChoice(),front=c.showFront?c.front:null;
+  return {art:'alch',layout:{...draft.layout},part:draft.part,text:$('text').value,
+    tape:+$('tape').value,length:+$('length').value,front,side:c.showSide?c.side:null,
+    ...(draft.part==='motion'&&!front?{motionKey:c.front,hiddenView:c.view}:{}),
+    view:paired(front)?c.view:'both'};
+}
+// Each motion model has a distinct size, so remember its own editable text.
+const motionText=key=>draft.motionLabels[key]??catalog.motion[key].text;
+function prefs(){
+  if(draft.part==='motion')draft.motionLabels[activeChoice().front]=$('text').value;
+  else draft.hardwareText=$('text').value;
+  save('draft',{...draft,text:$('text').value,length:+$('length').value||35,tape:+$('tape').value});
+}
+function selection(part,saved={}){
+  const [, , ,tops,sides]=parts[part];
+  const savedFront=catalog.earlierSlots[saved.front]??saved.front;
+  const front=Object.hasOwn(tops,savedFront)?savedFront:first(tops);
+  const savedSide=catalog.earlierInserts[saved.side]??saved.side;
+  const side=Object.hasOwn(sides,savedSide)?savedSide:first(sides);
+  const view=['top','side'].includes(saved.view)?saved.view:'both';
+  return {front,side,view,showFront:saved.showFront??true,showSide:!!side&&(saved.showSide??true)};
+}
+// Upgrade editable copies only. A queued design keeps the artwork in its thumbnail.
+function upgrade(part,old,showFront=true,showSide=true){
+  let {front,side}=old;
+  if(part==='nuts'||part==='washers'){
+    if(part==='nuts'){
+      const profiles={locking:'nyloc_nut',thin:'jam_nut',nutFlange:'flange_nut',dome:'dome_nut',wingSide:'wing_nut'};
+      const tops={squareNut:'square_nut',lockNut:'flange_nut',wing:'wing_nut'};
+      front=(showSide&&profiles[side])||tops[front]||'regular_nut';
+    }else{
+      front=(showSide&&side==='spring'?'split_washer':null)||
+        ({fender:'boat_washer',split:'split_washer',star:'external_lock_washer'})[front]||'regular_washer';
+    }
+    const view=showFront===showSide?'both':showFront?'top':'side';
+    return selection(part,{front,showFront:showFront||showSide,view});
+  }
+  if(part==='inserts'&&side==='heat'){
+    side='heatset_nut.side';
+    if(front==='knurl')front='heatset_nut.top';
+  }
+  return selection(part,{front,side,showFront,showSide});
+}
+function editorLayout(saved){
+  const layout={...catalog.layout,...saved.layout};
+  if(!saved.art&&layout.iconGap===1)layout.iconGap=null;
+  return layout;
+}
+function defaults(saved={}){
+  const part=Object.hasOwn(parts,saved.part)?saved.part:'screws';
+  const chosen={};
+  for(const key of Object.keys(parts)){
+    const c=saved.chosen?.[key];
+    chosen[key]=!c||saved.art==='alch'?selection(key,c):
+      upgrade(key,c,key!==part||saved.showFront!==false,key!==part||saved.showSide!==false);
+  }
+  return {art:'alch',layout:editorLayout(saved),part,chosen,text:saved.text??'M3x10',
+    hardwareText:saved.hardwareText??'M3x10',motionLabels:{...saved.motionLabels},
+    tape:saved.tape??6,length:saved.length??35,manualTape:!!saved.manualTape};
+}
+function loadInputs(){
+  for(const key of ['text','length','tape'])$(key).value=draft[key];
+  loadLayout();buildPickers();schedule();
+}
+function notify(text,error=false,permanent=false){
+  clearTimeout(noticeTimer);
+  const el=$('notice');
+  el.className=error?'error':'';
+  el.textContent=text;el.hidden=false;
+  if(!permanent)noticeTimer=setTimeout(()=>el.hidden=true,error?8500:2700);
+}
+async function request(path,data){
+  const res=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
+  const body=await res.json();
+  if(!res.ok)throw new Error(body.error||'Cannot reach Labelbench.');
+  return body;
+}
+// Matching a hex head works from either row, including the wood profiles.
+const specialHead={bolt:'external',hex_wood:'external',flange:'flange_bolt',flange_hex_wood:'flange_bolt'};
+function matchScrew(c,changed){
+  const wood=c.side.endsWith('_wood');
+  if(changed==='side'){
+    if(specialHead[c.side])c.front=specialHead[c.side];
+    else if(['external','flange_bolt'].includes(c.front))c.front='allen';
+  }else if(c.front==='external')c.side=wood?'hex_wood':'bolt';
+  else if(c.front==='flange_bolt')c.side=wood?'flange_hex_wood':'flange';
+  else if(specialHead[c.side])c.side=wood?'countersunk_wood':'flat';
+}
+// One tooltip for all families. Clamp it to the viewport so the first and
+// last icons stay readable in the narrow side panel.
+const tip=document.createElement('div');
+tip.className='iconTip';tip.hidden=true;tip.setAttribute('aria-hidden','true');
+document.body.append(tip);
+let tipTarget=null;
+function hideTip(){
+  tipTarget=null;
+  tip.hidden=true;
+}
+function positionTip(){
+  const box=tipTarget.getBoundingClientRect();
+  if(box.bottom<=0||box.top>=innerHeight)return hideTip();
+  const w=tip.offsetWidth,h=tip.offsetHeight;
+  const left=Math.max(8,Math.min(box.left+(box.width-w)/2,document.documentElement.clientWidth-w-8));
+  tip.style.left=Math.round(left)+'px';
+  // Keep the selected name and view controls visible above the row.
+  const below=box.bottom+h+12<=innerHeight;
+  tip.style.top=Math.round(below?box.bottom+6:box.top-h-6)+'px';
+}
+function explainTile(button,name,detail){
+  button.setAttribute('aria-label',name);
+  if(detail)button.setAttribute('aria-description',detail);
+  function show(){
+    tip.textContent=name;
+    if(detail){
+      const extra=document.createElement('small');extra.textContent=detail;tip.append(extra);
+    }
+    tipTarget=button;
+    tip.hidden=false;
+    positionTip();
+  }
+  button.onpointerenter=e=>{if(e.pointerType!=='touch')show()};
+  // Browsers can scroll a focused button into view just after the focus event.
+  button.onfocus=()=>requestAnimationFrame(()=>{
+    if(button.matches(':focus-visible'))show();
+  });
+  button.onblur=button.onpointerleave=button.onpointerdown=()=>{
+    if(tipTarget===button)hideTip();
+  };
+}
+function moveTip(){
+  if(tipTarget?.matches(':focus-visible'))positionTip();
+  else hideTip();
+}
+window.addEventListener('scroll',moveTip,true);
+window.addEventListener('resize',moveTip);
+window.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
+const nutDetails={
+  offset_ball_nut:'Spring-loaded ball with an offset hole',
+  tapered_hammer_nut:'Tapered shoulders with a centered hole',
+  drop_in_t_nut:'Rounded ends with a centered hole'
+};
+function buildPickers(){
+  hideTip();
+  $('parts').replaceChildren();
+  for(let key in parts){
+    const button=document.createElement('button');
+    button.innerHTML=icon(key)+parts[key][0];
+    button.setAttribute('aria-pressed',String(key===draft.part));
+    button.onclick=()=>{
+      if(draft.part===key)return;
+      if(key==='motion')$('text').value=motionText(draft.chosen.motion.front);
+      else if(draft.part==='motion')$('text').value=draft.hardwareText;
+      draft.part=key;buildPickers();schedule();
+      $('parts').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    };
+    $('parts').append(button);
+  }
+  const family=draft.part,part=parts[family],c=activeChoice(),single=!first(part[4]);
+  const refreshers=[];
+  $('rows').replaceChildren();
+  $('rows').className=family;
+  function refreshPickers(){for(const refresh of refreshers)refresh()}
+  function update(){refreshPickers();schedule()}
+  function segment(parent,name,options,selected,onchange){
+    const group=document.createElement('div');
+    group.className='segment';group.setAttribute('role','group');group.setAttribute('aria-label',name);
+    for(const [key,title] of Object.entries(options)){
+      const button=document.createElement('button');
+      button.textContent=title;
+      button.onclick=()=>{onchange(key);update()};
+      group.append(button);
+      refreshers.push(()=>button.setAttribute('aria-pressed',String(selected()===key)));
+    }
+    parent.append(group);
+    return group;
+  }
+  for(const [view,show,label,options] of [['front','showFront',part[1],part[3]],['side','showSide',part[2],part[4]]]){
+    if(!first(options))continue;
+    const row=document.createElement('div');row.className='choices';
+    const motion=family==='motion';
+    const switchName=single?'Show '+({nuts:'nut',washers:'washer',motion:'motion'})[family]+' icon':'Show '+(view==='side'?'side':'top')+' view';
+    row.innerHTML='<div class="rowLabel"><span class="rowTitle"></span><span class="chosen"></span><input type="checkbox" class="toggle" role="switch" aria-label="'+switchName+'"></div>';
+    const heading=row.firstChild,toggle=row.querySelector('input'),choice=row.querySelector('.chosen');
+    const title=row.querySelector('.rowTitle');
+    title.textContent=motion?'Motion':label;
+    const profiles=family==='screws'&&view==='side';
+    if(family==='nuts'||motion){
+      const group=segment(heading,motion?'Motion views':'Nut views',{both:'Both',top:'Top',side:'Side'},()=>c.view,
+        key=>{c.view=key;c.showFront=true});
+      refreshers.push(()=>group.hidden=!paired(c.front));
+    }
+    heading.append(toggle);
+    toggle.onchange=()=>{c[show]=toggle.checked;update()};
+
+    const groups=new Map();
+    const grouped=profiles||motion||family==='nuts';
+    const groupList=grouped?document.createElement('div'):row;
+    if(grouped){
+      groupList.className='tileGroups';
+      row.append(groupList);
+    }
+    function tilesFor(name){
+      if(groups.has(name))return groups.get(name);
+      const tiles=document.createElement('div');
+      tiles.className='tiles '+view;
+      tiles.setAttribute('role','group');tiles.setAttribute('aria-label',name);
+      if(grouped){
+        const section=document.createElement('div');section.className='tileGroup';
+        const caption=document.createElement('span');caption.textContent=name;
+        section.append(caption,tiles);
+        groupList.append(section);
+      }else row.append(tiles);
+      groups.set(name,tiles);
+      return tiles;
+    }
+    for(const [key,name] of Object.entries(options)){
+      const b=document.createElement('button');b.className='tile';b.dataset.key=key;
+      const slot=family==='nuts'&&catalog.tSlots.includes(key);
+      const item=motion?catalog.motion[key]:null;
+      explainTile(b,slot?name+' T-nut':name,item?.detail||nutDetails[key]);
+      const picture=document.createElement('img');picture.alt='';picture.src=icons[key];b.append(picture);
+      b.onclick=()=>{
+        if(motion&&c.front!==key)$('text').value=motionText(key);
+        c[view]=key;c[show]=true;
+        if(family==='screws')matchScrew(c,view);
+        if(family==='inserts'&&view==='side'){
+          c.front=({'heatset_nut.side':'heatset_nut.top','end_knurl.side':'heatset_nut.top',straight_insert:'knurl',flanged_insert:'lockNut',standoff:'nut'})[key];
+        }
+        update();
+      };
+      let groupName=item?.group||label;
+      if(family==='nuts')groupName=slot?'T-slot nuts':'Standard';
+      if(profiles)groupName=key.endsWith('_wood')?'Wood':'Machine';
+      tilesFor(groupName).append(b);
+    }
+    const buttons=row.querySelectorAll('.tile');
+    refreshers.push(()=>{
+      toggle.checked=c[show];
+      choice.textContent=c[show]?options[c[view]]:'Off';
+      for(const b of buttons){
+        b.setAttribute('aria-pressed',String(c[show]&&b.dataset.key===c[view]));
+        b.toggleAttribute('data-off',!c[show]);
+      }
+    });
+    $('rows').append(row);
+  }
+  refreshPickers();
+}
+const dims=['text','icon'],spacings=['endPad','edgePad','iconGap','textGap'];
+const formats={standard:'Arial Bold',narrow:'Arial Narrow',condensed:'DIN Condensed'};
+const alignments={horizontal:['left','center','right'],vertical:['top','middle','bottom']};
+const actualMM=dots=>+(dots*25.4/180).toFixed(1);
+function assignLayout(key,value){
+  draft.layout={...draft.layout,[key]:value};
+  schedule();
+}
+function loadLayout(){
+  for(const name of [...spacings,'face','arrange'])$(name).value=draft.layout[name]??'';
+  for(const kind of dims){
+    const val=draft.layout[kind+'Height'];
+    $(kind+'Height').value=val??'';
+    $(kind+'Slide').value=val??1;
+  }
+}
+function layoutControls(d){
+  const cfg=d.layout,n=paired(d.front)&&d.view==='both'?2:+!!d.front + +!!d.side,hasText=!!d.text.trim();
+  const max=actualMM(catalog.dots[d.tape]);
+  $('layoutToggle').classList.toggle('changed',Object.keys(catalog.layout).some(k=>cfg[k]!==catalog.layout[k]));
+  for(const kind of dims){
+    const disabled=kind==='icon'?!n:!hasText;
+    const value=cfg[kind+'Height'];
+    const slider=$(kind+'Slide');
+    slider.max=max;
+    if(value!=null)slider.value=value;
+    $(kind+'Auto').setAttribute('aria-pressed',String(value==null));
+    for(const input of $(kind+'Group').querySelectorAll('button,input'))input.disabled=disabled;
+  }
+  $('face').disabled=!hasText;
+  $('arrange').disabled=$('iconGap').disabled=n!==2;
+  const native=paired(d.front)||heatPair(d);
+  $('iconGap').placeholder=n!==2?'–':native&&cfg.arrange==='row'?'Auto':'1';
+  $('textGap').disabled=!n||!hasText;
+  for(const axis in alignments){
+    for(const button of $(axis+'Align').children)button.setAttribute('aria-pressed',String(button.dataset.place===cfg[axis]));
+  }
+}
+function layoutReport(data){
+  const m=data.metrics;
+  if(!m||m.printable==null)return;
+  const a=actualMM(m.textDots),b=actualMM(m.iconDots);
+  $('textMeasure').hidden=!a;
+  $('textMeasure').textContent=a?'Text '+a+' mm':'';
+  for(const kind of dims){
+    const id=kind+'Height';
+    const ink=actualMM(m[kind+'Dots']);
+    if(draft.layout[id]==null){
+      $(kind+'Slide').value=ink||1;
+      $(id).value=ink||'';
+    }
+    $(kind+'Slide').setAttribute('aria-valuetext',ink+' mm printed');
+  }
+  $('actual').textContent=[a&&('Text '+a+' mm'),b&&('Icons '+b+' mm'),formats[m.face],
+    actualMM(m.printable)+' mm printable'].filter(Boolean).join(' · ');
+  const info=[];
+  if(m.textLimited)info.push(m.textDots>=m.printable-1?
+    'Text fills the printable height.':'Text was reduced to fit. Try smaller icons, less padding or a longer label.');
+  if(m.iconLimited)info.push('Icons were reduced to fit.');
+  const l=draft.layout;
+  if((l.horizontal!=='center'&&!m.freeX)||(l.vertical!=='middle'&&!m.freeY)){
+    info.push('Alignment needs free space. Reduce the text or icon height to move the group.');
+  }
+  $('limitInfo').hidden=!info.length;
+  $('limitInfo').textContent=info.join(' ');
+}
+function expandLayout(open){
+  $('advanced').hidden=!open;
+  $('layoutToggle').setAttribute('aria-expanded',String(open));
+}
+function bindLayout(){
+  $('layoutToggle').onclick=()=>expandLayout($('advanced').hidden);
+  $('restoreLayout').onclick=()=>{
+    draft.layout={...catalog.layout};loadLayout();schedule();
+  };
+  for(const axis in alignments){
+    const row=$(axis+'Align');
+    for(const option of alignments[axis]){
+      const btn=document.createElement('button');
+      btn.dataset.place=option;
+      btn.title=option[0].toUpperCase()+option.slice(1);
+      btn.setAttribute('aria-label','Align '+option);
+      btn.innerHTML=icon(option);
+      btn.onclick=()=>assignLayout(axis,option);
+      row.append(btn);
+    }
+  }
+  for(const key of spacings){
+    const el=$(key);
+    el.oninput=()=>{
+      if(el.value!=='')assignLayout(key,+el.value);
+      else if(key==='iconGap'&&!el.validity.badInput)assignLayout(key,null);
+      else{lastGood='';buttons()}
+    };
+    el.onchange=()=>{if(el.value===''){el.value=catalog.layout[key]??'';assignLayout(key,catalog.layout[key])}};
+  }
+  for(const key of ['arrange','face'])$(key).onchange=()=>assignLayout(key,$(key).value);
+  for(const kind of dims){
+    const id=kind+'Height',box=$(id),slider=$(kind+'Slide');
+    $(kind+'Auto').onclick=()=>{box.value='';assignLayout(id,null)};
+    slider.oninput=()=>{box.value=slider.value;assignLayout(id,+slider.value)};
+    box.oninput=()=>{
+      if(box.value!=='')assignLayout(id,+box.value);
+      else{lastGood='';buttons()}
+    };
+    box.onchange=()=>{if(box.value==='')assignLayout(id,null)};
+    box.onfocus=()=>box.select();
+  }
+}
+
+function sizeProof(){
+  if(!preview)return;
+  const stage=$('stage'),area=$('measure'),big=stage.classList.contains('large');
+  const room=stage.clientWidth-(stage.clientWidth<=630?94:182);
+  // Keep the ruler scale stable as the tape grows, up to the available viewport.
+  const pad=big?129:stage.clientWidth<=630?101:119;
+  const wanted=Math.min(room,big?960:Math.max(520,preview.width*2.15));
+  const maxH=big?stage.clientHeight-pad:Math.max(95,Math.min(390,window.innerHeight*.46-pad));
+  const w=Math.min(wanted,Math.floor(maxH*preview.width/preview.height));
+  stage.style.setProperty('--needed',Math.ceil(w*preview.height/preview.width+pad)+'px');
+  area.style.width=w+'px';area.style.height=Math.round(w*preview.height/preview.width)+'px';
+}
+function schedule(){
+  prefs();const label=current(),id=++revision;
+  layoutControls(label);lastGood='';buttons();clearTimeout(previewTimer);
+  previewTimer=setTimeout(async()=>{
+    try{
+      const data=await request('preview',label);
+      if(id!==revision)return;
+      preview=data;layoutReport(data);lastGood=JSON.stringify(label);
+      $('proof').src=data.src;
+      $('proof').alt=describe(label);
+      $('horizontal').textContent=label.length+' mm';$('vertical').textContent=mm(label.tape)+' mm';
+      $('problem').hidden=true;$('measure').hidden=false;sizeProof();
+    }catch(e){
+      if(id!==revision)return;
+      $('measure').hidden=true;$('problem').hidden=false;$('textMeasure').hidden=true;
+      $('actual').textContent='Adjust the values to fit the label.';$('limitInfo').hidden=true;
+      $('problem').textContent=e instanceof TypeError?'Reopen Labelbench on your Mac to reconnect.':e.message;
+    }
+    buttons();
+  },65);
+}
+function describe(d){
+  const p=(d.art==='alch'?parts:catalog.oldParts)[d.part];
+  const front=catalog.earlierSlots[d.front]??d.front;
+  let title=p[3][front];
+  if(title&&d.part==='nuts')title+=catalog.tSlots.includes(front)?' T-nut':' nut';
+  if(title&&d.part==='washers')title+=' washer';
+  if(paired(d.front)&&d.view&&d.view!=='both')title+=' ('+d.view+')';
+  let side=p[4][d.side]??p[4][catalog.earlierInserts[d.side]];
+  if(d.part==='inserts'&&d.side==='flanged_insert'&&d.front==='lockNut'){
+    title='Flanged insert';side=null;
+  }
+  if(d.part==='inserts'&&heatPair(d)){
+    title=d.side==='end_knurl.side'?'Heat-set insert (end knurl)':'Heat-set insert (center knurl)';side=null;
+  }
+  return [title,side,d.text].filter(Boolean).join(' · ');
+}
+function updateHold(){
+  $('hint').textContent=$('hold').checked?'The next print releases it. To finish, press the Cube’s power button twice quickly.':'Save tape by leaving the last label in the Cube until the next print.';
+}
+function toggleLarge(){
+  const big=$('stage').classList.toggle('large');
+  $('enlarge').setAttribute('aria-expanded',big);
+  $('enlarge').title=big?'Shrink preview':'Enlarge preview';
+  $('enlarge').setAttribute('aria-label',$('enlarge').title);
+  $('enlarge').innerHTML=icon(big?'shrink':'expand');sizeProof();
+}
+function buttons(){
+  if(!draft)return;
+  const d=current(),busy=!!(running||submitting||ticket);
+  const good=lastGood===JSON.stringify(d)&&$('copies').checkValidity()&&+$('copies').value>0;
+  const total=count(queue),n=+$('copies').value;
+  const otherWidth=queue.length&&queue[0].tape!==d.tape;
+  const issue=!device.online?device.error:device.tape!==d.tape?'Loaded tape is '+mm(device.tape)+' mm. Match the width or change the cassette and refresh.':'';
+  $('printerError').textContent=issue||'';$('printerError').hidden=!issue;
+  $('print').disabled=!!(busy||checking||!good||!device.online||issue);
+  $('add').disabled=busy||!good;
+  $('add').title=otherWidth?'Finish the current tape width first':'';
+  $('printAll').disabled=!!(busy||checking||!total||!device.online||device.tape!==queue[0]?.tape);
+  $('qhint').textContent=queue.length&&device.online&&device.tape!==queue[0].tape?'Load '+mm(queue[0].tape)+' mm tape to print this queue.':'';
+  $('clear').disabled=busy;
+  $('queue').querySelectorAll('button').forEach(b=>b.disabled=busy||b.hasAttribute('data-limit'));
+  $('hold').disabled=busy;
+  $('recheck').disabled=busy||checking;
+  $('led').className=busy?'busy':device.online?'on':'';
+  $('connection').textContent=busy?'Printing…':device.online?mm(device.tape)+' mm · '+device.colour:checking?'Checking USB…':'Offline';
+  $('connection').parentElement.title=device.online?'USB connected · '+$('connection').textContent:'Connect using USB';
+  $('print').innerHTML=icon('printer')+(busy?'Printing…':n>1?'Print '+n+' copies':'Print now');
+}
+function storeQueue(){
+  save('queue',queue);drawQueue();
+}
+function reuse(item){
+  draft.part=item.part;
+  draft.layout=editorLayout(item);draft.manualTape=true;
+  draft.chosen[item.part]=item.art==='alch'?
+    selection(item.part,{...item,front:item.front??item.motionKey,view:item.hiddenView??item.view,showFront:!!item.front,showSide:!!item.side}):
+    upgrade(item.part,item,!!item.front,!!item.side);
+  draft.text=item.text;draft.tape=item.tape;draft.length=item.length;
+  $('copies').value=1;loadInputs();
+  $('text').focus({preventScroll:true});$('text').select();
+  $('stage').scrollIntoView({block:'start'});
+}
+function drawQueue(){
+  const list=$('queue');list.replaceChildren();
+  const n=count(queue);
+  $('empty').hidden=!!n;$('batch').hidden=$('clear').hidden=!n;
+  $('amount').textContent=n;$('amount').classList.toggle('filled',n>0);
+  $('total').textContent=amount(n)+' · '+queue.reduce((sum,d)=>sum+d.copies*d.length,0)+' mm';
+  $('summary').textContent=n?mm(queue[0].tape)+' mm tape':'';
+  queue.forEach((item,idx)=>{
+    const row=document.createElement('div');row.className='entry';
+    row.innerHTML='<button class="reuse" title="Load a copy in the editor"><img alt=""><span></span></button><div class="step small"><button aria-label="Decrease quantity">'+icon('minus')+'</button><span></span><button aria-label="Increase quantity">'+icon('plus')+'</button></div><button class="bare" title="Remove from queue" aria-label="Remove label">'+icon('remove')+'</button>';
+    const [load,less,more,remove]=row.querySelectorAll('button');
+    load.setAttribute('aria-label','Load '+describe(item));
+    load.querySelector('img').src=item.src;
+    const title=item.length+' mm · '+describe(item);
+    load.querySelector('span').textContent=title;
+    row.querySelector('.step span').textContent=item.copies;
+    less.toggleAttribute('data-limit',item.copies<=1);
+    more.toggleAttribute('data-limit',n>=99);
+    load.onclick=()=>reuse(item);
+    less.onclick=()=>{item.copies--;storeQueue()};
+    more.onclick=()=>{item.copies++;storeQueue()};
+    remove.onclick=()=>{queue.splice(idx,1);storeQueue()};
+    list.append(row);
+  });
+  buttons();
+}
+function add(){
+  const d=current(),copies=+$('copies').value;
+  if($('add').disabled||lastGood!==JSON.stringify(d))return;
+  if(queue.length&&queue[0].tape!==d.tape)return notify('Use '+mm(queue[0].tape)+' mm tape for this queue. Print or clear it before changing widths.',true);
+  if(count(queue)+copies>99)return notify('Print this batch first. Each job holds up to 99 labels.',true);
+  queue.push({...d,copies,src:preview.src});storeQueue();
+  $('queue').scrollTop=$('queue').scrollHeight;
+  notify('Added '+amount(copies)+' to the queue.');
+}
+function stateFrom(res){
+  device=res.device;running=res.active;
+  $('held').hidden=!res.held;
+  const job=res.job;
+  if(job&&ticket&&job.id===ticket.id&&job.status!=='printing'){
+    if(job.status==='success'){
+      if(ticket.batch){
+        queue=read('queue',queue);
+        if(JSON.stringify(queue)===ticket.queue){queue=[];storeQueue()}
+      }
+      notify(job.hold?amount(job.total)+' printed. Last label held.':amount(job.total)+' printed.');
+    }else{
+      notify(job.error,true);
+    }
+    save('ticket',null);ticket=null;
+  }else if(job?.status==='printing'){
+    notify('Printing '+(Math.min(job.done+1,job.total))+' of '+job.total+'…',false,true);
+  }else if(ticket&&!job&&!submitting){
+    ticket=null;save('ticket',null);
+    notify('The server lost track of the job. Inspect the tape before you retry.',true);
+  }
+  if(running||ticket){
+    clearTimeout(pollTimer);pollTimer=setTimeout(poll,650);
+  }else if(!job&&notified){$('notice').hidden=true}
+  notified=running;
+  buttons();
+}
+async function poll(){
+  if(submitting)return;
+  try{stateFrom(await request('job/'+(ticket?.id||running)))}
+  catch{
+    notify('Cannot confirm printing. Check the tape. Reconnecting…',true,true);
+    pollTimer=setTimeout(poll,3000);
+  }
+}
+async function refresh(forceTape=false){
+  if(checking||submitting||running||!draft)return;
+  checking=true;buttons();
+  try{
+    if(ticket){await poll();return}
+    const res=await request('state');
+    stateFrom(res);
+    if(forceTape)draft.manualTape=false;
+    if((forceTape||(!queue.length&&!draft.manualTape))&&device.online&&device.tape!==+$('tape').value&&!res.active){
+      $('tape').value=device.tape;schedule();
+    }
+  }catch{
+    device={online:false,error:'Local server unavailable. Reopen Labelbench and reload this page.'};
+  }finally{checking=false;buttons()}
+}
+async function sendLabels(batch){
+  if(submitting||ticket||running||$(batch?'printAll':'print').disabled)return;
+  if(!batch&&lastGood!==JSON.stringify(current()))return;
+  const items=batch?queue.map(({src,...d})=>d.art?d:{...d,art:'v2',legacy:!d.layout}):[{...current(),copies:+$('copies').value}];
+  const hold=$('hold').checked;
+  ticket={id:unique(),batch,queue:batch?JSON.stringify(queue):null};
+  save('ticket',ticket);
+  submitting=true;buttons();
+  try{
+    const res=await request('print',{id:ticket.id,items,hold});
+    stateFrom(res);
+  }catch(e){
+    if(e instanceof TypeError){
+      notify('Print response lost. Checking the job…',true,true);pollTimer=setTimeout(poll,1400);
+    }else{
+      save('ticket',null);ticket=null;notify(e.message,true);
+    }
+  }finally{submitting=false;buttons()}
+}
+function bind(){
+  bindLayout();
+  $('reset').onclick=()=>{const tape=+$('tape').value;draft=defaults();draft.tape=tape;$('copies').value=1;loadInputs()};
+  $('text').oninput=$('length').oninput=schedule;
+  $('tape').onchange=()=>{draft.manualTape=true;schedule()};
+  $('copies').oninput=buttons;
+  for(const b of document.querySelectorAll('[data-step]')){
+    b.onclick=()=>{
+      const el=$(b.dataset.step);
+      el.value=Math.max(+el.min,Math.min(+el.max,Math.round(Number(el.value)||+el.min)+Number(b.dataset.amount)));
+      el.dispatchEvent(new Event('input'));
+    };
+  }
+  $('hold').checked=read('hold',false);updateHold();
+  $('hold').onchange=()=>{updateHold();save('hold',$('hold').checked)};
+  $('enlarge').onclick=toggleLarge;
+  new ResizeObserver(sizeProof).observe($('stage'));
+  window.addEventListener('resize',sizeProof);
+  $('recheck').onclick=()=>refresh(true);
+  $('help').onclick=()=>$('guide').showModal();
+  $('close').onclick=()=>$('guide').close();
+  $('print').onclick=()=>sendLabels(false);
+  $('printAll').onclick=()=>sendLabels(true);
+  $('add').onclick=add;
+  $('clear').onclick=()=>{if(confirm('Remove all '+amount(count(queue))+' from this queue?')){queue=[];storeQueue()}};
+  $('released').onclick=async()=>{try{await request('released',{});$('held').hidden=true}catch{notify('Cannot reach the local server.',true)}};
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('stage').classList.contains('large')&&!$('guide').open)toggleLarge()});
+  window.addEventListener('storage',e=>{
+    if(e.key==='bench.queue'){queue=read('queue',[]);drawQueue()}
+    if(e.key==='bench.ticket'){ticket=read('ticket',null);refresh()}
+  });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+}
+async function start(){
+  catalog=await request('catalogue');
+  ({parts,icons}=catalog);
+  draft=defaults(read('draft',{}));
+  bind();loadInputs();drawQueue();await refresh();
+}
+start().catch(e=>{console.error(e);$('problem').textContent='Reopen Labelbench on this Mac, then reload the page.'});
