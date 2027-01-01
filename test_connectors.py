@@ -32,6 +32,35 @@ class ConnectorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 labels.validate(dict(part='connectors', front=key, text='test', length=35, tape=6))
 
+    def test_dupont_housings(self):
+        sides = set()
+        for n in range(1,13):
+            key = f'cx_dupont_{n}'
+            self.assertEqual(labels.CONNECTORS[key]['text'], f'DP {n}P')
+            self.assertIn(key, vectors.PAIRS)
+            self.assertLessEqual(vectors.symbol_width(key, 32), 110)
+            side = ElementTree.fromstring(vectors.SOURCES[key+'.side']).find('.//{*}path').get('d')
+            # Shell, one retaining window per pin and a pin 1 marker.
+            self.assertEqual(side.count('M'), n+2)
+            sides.add(side)
+        self.assertEqual(len(sides), 12)
+
+    @unittest.skipUnless(vectors.RESVG, 'SVG renderer')
+    def test_dupont_print_details(self):
+        def gaps(im, y):
+            line = ''.join('1' if im.getpixel((x,y)) else '0' for x in range(im.width))
+            return line.count('10')
+
+        for n in range(1,13):
+            with self.subTest(pins=n):
+                face = vectors.symbol(f'cx_dupont_{n}.top', 32)
+                side = vectors.symbol(f'cx_dupont_{n}.side', 32)
+                # The four smallest sizes also show the left and right bevels.
+                self.assertEqual(gaps(face, 16), n*3 if n <= 4 else n)
+                self.assertEqual(gaps(side, 6), 1)
+                self.assertEqual(gaps(side, 13), n)
+                self.assertEqual(gaps(side, 20), 2*n)
+
     def test_sm_housings(self):
         def path(key, view):
             return ElementTree.fromstring(vectors.SOURCES[key+'.'+view]).find('.//{*}path').get('d')

@@ -106,9 +106,48 @@ def sm_housing(n, male):
             + rect(14, 5, 16, 4) + rect(18, 24, 8, 5))
     return (w, face), (44, side)
 
+def dupont_housing(n):
+    """Single-row jumper shell, mating face and broad side with retaining tabs."""
+    # Fit the 110-dot icon area of a standard 35 mm label. Whole-dot
+    # pitches keep all channels identical after monochrome conversion.
+    pitch = max(4, min(12, 42//n))
+    slot = round(.75*pitch)
+    margin = 2 if (pitch-slot)%2 == 0 else 1.5
+    sw = pitch*n + 2*margin
+    step = min(16 + 12//n, (110 - 8 - sw)//n)
+    w = n*step
+    h = max(18, step)
+    def opening(x, p):
+        # The four facets around the square hole are reduced to two
+        # on narrow cells so the bevels and opening stay distinct.
+        a, b = p/2, h/2
+        d = p*.34 if step >= 14 else max(2, p*.44)
+        cuts = rect(x-d/2, 16-.18*h, d, .36*h)
+        for sign in (-1, 1):
+            cuts += (f'M{x-.7*a:g} {16+sign*.8*b:g}h{1.4*a:g}'
+                     f'l{-.34*a:g} {-sign*.26*b:g}h{-.72*a:g}Z')
+            if step >= 14:
+                cuts += (f'M{x+sign*.8*a:g} {16-.59*b:g}v{1.18*b:g}'
+                         f'l{-sign*.26*a:g} {-.23*b:g}v{-.72*b:g}Z')
+        return cuts
+    face = rect(0, 16-h/2, w, h) + row(n, w, opening, 0)
+
+    def window(x, _):
+        # Leave a black tongue in the middle of each recessed window.
+        gap = round(slot*.3)
+        return (f'M{x-slot/2:g} 24V11h{slot}V24h{-gap}V16'
+                f'h{2*gap-slot}V24Z')
+    first = margin + pitch/2
+    mark = min(4, first-1)
+    side = rect(0, 0, sw, 32) + row(n, sw, window, margin)
+    side += f'M{first:g} 2l{mark:g} 6h{-2*mark:g}Z'
+    return (w, face), (sw, side)
+
 def housing(n, kind, male=False):
     if kind == 'sm':
         return sm_housing(n, male)
+    if kind == 'dupont':
+        return dupont_housing(n)
     dual = kind == 'mf'
     cols = n//2 if dual else n
     w = min(94, (14 if dual else 13)*cols + 8)
@@ -135,9 +174,9 @@ def housing(n, kind, male=False):
             profile = 'M0 11H9V0H38V4H14V11H27V8H40V32H0Z' + rect(5, 16, 16, 4)
         sw = 42 if male else 40
     else:
-        sw = {'xh':32, 'ph':36, 'zh':41, 'kk':34, 'dupont':48}[kind]
+        sw = {'xh':32, 'ph':36, 'zh':41, 'kk':34}[kind]
         profile = rect(0, 7, sw, 25) + rect(6, 13, sw-13, 6)
-        profile += rect(6, 0, sw//2, 7) if kind != 'dupont' else rect(0, 0, sw, 7)
+        profile += rect(6, 0, sw//2, 7)
     return (w, face), (sw, profile)
 
 def contact(male, long=False):

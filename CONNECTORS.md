@@ -4,6 +4,7 @@ Choose **Connectors**, pick a family, then choose the part and size. The control
 
 - **M** means a male pin or tab. **F** means a female socket or receptacle. This refers to the metal contact. The plastic shell can look like the opposite gender.
 - **JST SM** uses socket housings with two panel clips (SMP, **F**) and pin housings with a raised locking lever (SMR, **M**). The second drawing shows the female shell from above to make both wings visible, and the male shell from the side to show the lever.
+- **DuPont** housings (**DP 1P** through **DP 12P**) show the flared pin openings and the broad side of the shell. The triangle marks pin 1. Each U-shaped window shows one retaining tab. From 5P up the drawing keeps only the upper and lower bevels so the openings stay distinct on 6 mm tape.
 - **CR** marks a loose crimp contact. **RA** means right angle. **MF3** abbreviates Micro-Fit 3.0.
 - **MX1.25** identifies PicoBlade-style 1.25 mm parts. Choose **Molex PicoBlade** for a housing, a straight or right-angle PCB header, or a loose socket contact.
 - **Face** and **Side** select one projection on a paired design. Use **Both** for the pair. A loose contact or lug has one silhouette.
@@ -25,6 +26,7 @@ The [SVG generator](connectors.py) adapts the following NopSCADlib models by Chr
 The other silhouettes are new schematic drawings. The following references informed the family names, contact styles and shapes. Manufacturer drawings are not embedded.
 
 - JST [XH](https://www.jst-mfg.com/product/pdf/eng/eXH.pdf), [PH](https://www.jst-mfg.com/product/pdf/eng/ePH.pdf), [ZH](https://www.jst-mfg.com/product/pdf/eng/eZH.pdf) and [SM](https://www.jst-mfg.com/product/pdf/eng/eSM.pdf) housings and crimp contacts
+- HandsOn Technology [single-row DuPont housing drawing, page 2](https://handsontec.com/dataspecs/connector/Dupont%20Connector%20Kit.pdf#page=2) for the tapered entries, pin 1 marker and retaining tabs
 - [Molex Micro-Fit 3.0 family index](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/430/43045/430450201_sd.pdf?inline=) for the dual-row housings and 43030 and 43031 contacts
 - Molex PicoBlade [51021 housing](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/510/51021/510210500_sd.pdf), [53047 header](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/530/53047/530470260_sd.pdf) and [connector system](https://www.molex.com/content/dam/molex/molex-dot-com/en_us/pdf/datasheets/987651-3691.pdf) for the pin layout, lock windows and contact types
 - [KiCad AMASS index](https://kicad.github.io/footprints/Connector_AMASS), [XT30U](https://www.rotorama.com/assets/docs/bae76e5fdfd79e5ff9e41b743533a9f2/47768-1/amass-xt30u-konektor-manual-en.pdf) and [XT60](https://www.tme.eu/Document/2d152ced3b7a446066e6c419d84bb460/XT60%20SPEC.pdf) drawings
