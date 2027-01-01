@@ -372,3 +372,17 @@ dialog p{font-size:.94rem}
 @media(min-width:410px) and (max-width:540px){
   #parts svg{display:block;width:15px}
 }
+
+body:not(.web) .webOnly,.web .localOnly{display:none}
+button.webOnly{width:100%;margin:12px 0 0;color:#505964}
+button.webOnly:hover{color:#c53b04}
+@media(min-width:452px) and (max-width:660px){
+  .web .settings .titlebar,.web .settings button.webOnly{grid-column:span 2;justify-content:center;margin:0}
+}
+#review{width:min(90vw,490px)}
+#reviewList{max-height:46vh;overflow:auto;display:grid;gap:8px;margin:16px 0}
+#reviewList>div{background:#eff1f3;padding:14px;border-radius:10px;text-align:center}
+#reviewList img{display:block;width:100%;image-rendering:pixelated;box-shadow:0 1px 5px #0001}
+#reviewList p{margin-top:8px;font-size:.81rem}
+.reviewButtons{display:flex;gap:12px;margin-top:18px}
+.reviewButtons .btn{margin:0}

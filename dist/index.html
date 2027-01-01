@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Labelbench — PT-P710BT</title><link rel="icon" href="/brand.svg"><link rel="stylesheet" href="/ui.css"><script defer src="/app.js"></script>
+<title>Labelbench — PT-P710BT</title><link rel="icon" href="./brand.svg"><link rel="stylesheet" href="./ui.css"><script defer src="./app.js"></script>
 </head>
 <body>
 <header><div class="wrap mast">
-  <h1><img src="/brand.svg" alt="" width="38" height="38">Labelbench</h1>
+  <h1><img src="./brand.svg" alt="" width="38" height="38">Labelbench</h1>
   <div class="connection"><span id="led"></span><strong>PT-P710BT</strong><span id="connection">Checking USB…</span></div>
   <button class="bare" id="recheck" aria-label="Refresh USB status" title="Refresh USB status"><i data-icon="refresh"></i></button>
   <div class="divider"></div>
@@ -75,6 +75,7 @@
         <div class="callout" id="printerError" hidden></div>
         <button id="print" class="btn primary" disabled><i data-icon="printer"></i>Print now</button>
         <button id="add" class="btn" disabled><i data-icon="plus"></i>Add to queue</button>
+        <button class="link webOnly" id="localLabel"><i data-icon="printer"></i>Open in local app</button>
       </section>
       <section class="card queue">
         <div class="titlebar"><h2>Print queue <span id="amount">0</span></h2><button class="link" id="clear" hidden>Clear</button></div>
@@ -83,6 +84,7 @@
         <div id="batch" hidden>
           <div class="sum"><span id="total"></span><span id="summary"></span></div>
           <button id="printAll" class="btn dark"><i data-icon="printer"></i>Print queue</button>
+          <button class="link webOnly" id="localQueue"><i data-icon="printer"></i>Open queue in local app</button>
           <p id="qhint"></p>
         </div>
       </section>
@@ -90,9 +92,17 @@
   </div>
   <div id="notice" hidden role="status" aria-live="polite"></div>
 </main>
+<dialog id="review" aria-labelledby="reviewTitle">
+  <h2 id="reviewTitle">Review labels</h2>
+  <div id="reviewList"></div>
+  <p id="reviewHint"></p>
+  <div class="reviewButtons"><button class="btn" id="cancelImport" autofocus>Cancel</button><button class="btn primary" id="acceptImport">Load label</button></div>
+</dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
 <div class="titlebar"><h2 id="guideTitle">Printing with your Cube</h2><button class="bare" id="close" aria-label="Close help"><i data-icon="close"></i></button></div>
-<h3>Connect over USB</h3><p>Power on the PT-P710BT, plug in a data cable and click refresh in the header. Labelbench reads the tape and sends labels directly from this Mac. You can design and queue while offline.</p>
+<div class="webOnly"><h3>Export a label or sheet</h3><p>Download a 180 dpi PNG or collect labels of one width in the queue. Download sheet includes all the copies in the queue. Your designs stay in this browser.</p>
+<h3>Print over USB</h3><p>On your Mac, start <a href="https://github.com/justgook/label/tree/release#local-setup" target="_blank" rel="noopener noreferrer">the local app</a>. Choose Open in local app or Open queue in local app here. Review the final preview on the Mac before printing. Browser lettering may differ slightly.</p></div>
+<div class="localOnly"><h3>Connect over USB</h3><p>Power on the PT-P710BT, plug in a data cable and click refresh in the header. Labelbench reads the tape and sends labels directly from this Mac. You can design and queue while offline.</p></div>
 <h3>Design for the shelf</h3><p>The 35 mm default leaves 1–1.5 mm per side on a 37–38 mm shelf. Dimensions are nominal. Text shrinks to fit. Use the switches to hide the artwork for text-only labels.</p>
 <h3>Choose a part</h3><p>Hover over an icon or use Tab to see its name. For screws, choose a drive and one head profile from either the Machine or Wood row. Hex and flange heads automatically pair with their matching drives. Nuts show both views when available. Choose Top or Side for a single view. Washers and wing nuts use a single drawing. Inserts start with the original center knurl. Select End knurl for a smooth middle and two textured ends.</p>
 <p>Under Nuts, choose Roll-in ball for the long spring-loaded nut with an offset hole. Hammerhead has a centered hole and tapered shoulders. Drop-in is the round-ended version with a centered hole.</p>
@@ -101,8 +111,8 @@
 <p>Most hardware artwork comes from <a href="https://label.alch.shop/" target="_blank" rel="noopener noreferrer">ALCH’s ModuBOX generator</a>. The T-slot drawings come from <a href="https://github.com/countspongebob/gridfinity-labels-open" target="_blank" rel="noopener noreferrer">Gridfinity Parts Bin Label Generator</a> and <a href="https://github.com/nophead/NopSCADlib" target="_blank" rel="noopener noreferrer">NopSCADlib</a>. Motion drawings also use NopSCADlib models. All artwork is stored locally.</p>
 <h3>Adjust the layout</h3><p>Open Advanced to set text and icon heights in millimetres. Auto follows the available print height. Auto fit chooses a narrower typeface when needed. Stack the two icons to make room for taller text. The preview reports the actual ink height after fitting.</p>
 <p>End padding includes the 2 mm feed on each side. Top and bottom padding adds space inside the printable band. Clear Icon gap to restore the original spacing. Alignment moves the group wherever there is space. Reset layout keeps the text and selected icons.</p>
-<h3>Print a batch</h3><p>Choose the number of copies and add each design to the queue. Use the same tape width throughout. A single job cuts between labels and saves roughly 25 mm of blank tape for each extra label. Click a queued design to reuse it.</p>
+<div class="localOnly"><h3>Print a batch</h3><p>Choose the number of copies and add each design to the queue. Use the same tape width throughout. A single job cuts between labels and saves roughly 25 mm of blank tape for each extra label. Click a queued design to reuse it.</p>
 <h3>Hold the last label</h3><p>Turn this on to save tape between jobs. Each print releases the previous label. To finish, turn it off before the final print, or quickly press the Cube’s power button twice to feed and cut the held label. Release it before swapping cassettes.</p>
-<p class="fine">Your designs and queue stay in this browser on this Mac. Up to 99 labels per job.</p>
+<p class="fine">Your designs and queue stay in this browser on this Mac. Up to 99 labels per job.</p></div>
 </dialog>
 </body></html>

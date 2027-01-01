@@ -306,10 +306,13 @@ def compose(raw):
 def render(raw):
     return compose(raw)[0]
 
+def paper_height(tape):
+    # Keep the original measured 6 mm proof at 42 rows.
+    return 42 if tape==6 else round((3.5 if tape==4 else tape)*DPM)
+
 def preview(d):
     im,metrics=compose(d)
-    height=round((3.5 if d['tape']==4 else d['tape'])*180/25.4)
-    if d['tape']==6:height=42
+    height=paper_height(d['tape'])
     paper=Image.new('1',(im.width+MARGIN*2,height),1)
     paper.paste(0,(MARGIN,(height-im.height)//2,MARGIN+im.width,(height-im.height)//2+im.height),im)
     return dict(src=png(paper),dots=im.height,width=paper.width,height=paper.height,metrics=metrics)

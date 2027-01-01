@@ -1,6 +1,9 @@
 'use strict';
+const web=window.webRenderer;
+const storagePrefix=web?'labelbench.web.':'bench.';
 const $=id=>document.getElementById(id);
 const paths={
+  download:'M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5',
   sliders:'M3 7h3m5 0h10 M3 17h10m5 0h3 M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
   left:'M4 4v16 M8 8h12 M8 12h8 M8 16h12',
   center:'M4 6h16 M7 10h10 M4 14h16 M7 18h10',
@@ -28,8 +31,8 @@ const paths={
 };
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
 document.querySelectorAll('[data-icon]').forEach(n=>n.outerHTML=icon(n.dataset.icon));
-const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('bench.'+key))??fallback}catch{return fallback}};
-const save=(key,obj)=>{try{localStorage.setItem('bench.'+key,JSON.stringify(obj))}catch{notify('Browser storage unavailable. Keep this page open.',true)}};
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(storagePrefix+key))??fallback}catch{return fallback}};
+const save=(key,obj)=>{try{localStorage.setItem(storagePrefix+key,JSON.stringify(obj))}catch{notify('Browser storage unavailable. Keep this page open.',true)}};
 const mm=t=>t===4?'3.5':String(t);
 const count=items=>items.reduce((s,d)=>s+d.copies,0);
 const amount=n=>n+' label'+(n===1?'':'s');
@@ -121,6 +124,13 @@ function notify(text,error=false,permanent=false){
   if(!permanent)noticeTimer=setTimeout(()=>el.hidden=true,error?8500:2700);
 }
 async function request(path,data){
+  if(web){
+    if(path==='preview')return web.render(data,catalog);
+    if(path!=='catalogue')throw Error('USB printing is available in the local app.');
+    const res=await fetch('./catalogue.json');
+    if(!res.ok)throw Error('Cannot load the artwork.');
+    return res.json();
+  }
   const res=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
   const body=await res.json();
   if(!res.ok)throw new Error(body.error||'Cannot reach Labelbench.');
@@ -499,7 +509,7 @@ function schedule(){
       if(id!==revision)return;
       $('measure').hidden=true;$('problem').hidden=false;$('textMeasure').hidden=true;
       $('actual').textContent='Adjust the values to fit the label.';$('limitInfo').hidden=true;
-      $('problem').textContent=e instanceof TypeError?'Reopen Labelbench on your Mac to reconnect.':e.message;
+      $('problem').textContent=!web&&e instanceof TypeError?'Reopen Labelbench on your Mac to reconnect.':e.message;
     }
     buttons();
   },65);
@@ -510,7 +520,7 @@ function describe(d){
   let title=p[3][front];
   if(title&&d.part==='nuts')title+=catalog.tSlots.includes(front)?' T-nut':' nut';
   if(title&&d.part==='washers')title+=' washer';
-  if(paired(d.front)&&d.view&&d.view!=='both')title+=' ('+d.view+')';
+  if(paired(d.front)&&d.view&&d.view!=='both')title+=' ('+(d.part==='connectors'&&d.view==='top'?'face':d.view)+')';
   let side=p[4][d.side]??p[4][catalog.earlierInserts[d.side]];
   if(d.part==='inserts'&&d.side==='flanged_insert'&&d.front==='lockNut'){
     title='Flanged insert';side=null;
@@ -536,15 +546,21 @@ function buttons(){
   const good=lastGood===JSON.stringify(d)&&$('copies').checkValidity()&&+$('copies').value>0;
   const total=count(queue),n=+$('copies').value;
   const otherWidth=queue.length&&queue[0].tape!==d.tape;
+  $('add').disabled=busy||!good;
+  $('add').title=otherWidth?'Finish the current tape width first':'';
+  $('clear').disabled=busy;
+  $('queue').querySelectorAll('button').forEach(b=>b.disabled=busy||b.hasAttribute('data-limit'));
+  if(web){
+    $('print').disabled=$('localLabel').disabled=!good;
+    $('printAll').disabled=$('localQueue').disabled=!total;
+    $('print').innerHTML=icon('download')+(n>1?'Download '+n+' copies':'Download PNG');
+    return;
+  }
   const issue=!device.online?device.error:device.tape!==d.tape?'Loaded tape is '+mm(device.tape)+' mm. Match the width or change the cassette and refresh.':'';
   $('printerError').textContent=issue||'';$('printerError').hidden=!issue;
   $('print').disabled=!!(busy||checking||!good||!device.online||issue);
-  $('add').disabled=busy||!good;
-  $('add').title=otherWidth?'Finish the current tape width first':'';
   $('printAll').disabled=!!(busy||checking||!total||!device.online||device.tape!==queue[0]?.tape);
   $('qhint').textContent=queue.length&&device.online&&device.tape!==queue[0].tape?'Load '+mm(queue[0].tape)+' mm tape to print this queue.':'';
-  $('clear').disabled=busy;
-  $('queue').querySelectorAll('button').forEach(b=>b.disabled=busy||b.hasAttribute('data-limit'));
   $('hold').disabled=busy;
   $('recheck').disabled=busy||checking;
   $('led').className=busy?'busy':device.online?'on':'';
@@ -595,8 +611,8 @@ function drawQueue(){
 function add(){
   const d=current(),copies=+$('copies').value;
   if($('add').disabled||lastGood!==JSON.stringify(d))return;
-  if(queue.length&&queue[0].tape!==d.tape)return notify('Use '+mm(queue[0].tape)+' mm tape for this queue. Print or clear it before changing widths.',true);
-  if(count(queue)+copies>99)return notify('Print this batch first. Each job holds up to 99 labels.',true);
+  if(queue.length&&queue[0].tape!==d.tape)return notify('Use '+mm(queue[0].tape)+' mm tape for this queue. Finish or clear it before changing widths.',true);
+  if(count(queue)+copies>99)return notify('Each queue holds up to 99 labels. Finish this batch first.',true);
   queue.push({...d,copies,src:preview.src});storeQueue();
   $('queue').scrollTop=$('queue').scrollHeight;
   notify('Added '+amount(copies)+' to the queue.');
@@ -637,7 +653,7 @@ async function poll(){
   }
 }
 async function refresh(forceTape=false){
-  if(checking||submitting||running||!draft)return;
+  if(web||checking||submitting||running||!draft)return;
   checking=true;buttons();
   try{
     if(ticket){await poll();return}
@@ -670,6 +686,87 @@ async function sendLabels(batch){
     }
   }finally{submitting=false;buttons()}
 }
+function configureWeb(){
+  document.body.classList.add('web');
+  $('recheck').hidden=$('led').hidden=$('hold').parentElement.hidden=true;
+  Object.assign(formats,{standard:'Bold',narrow:'Narrow',condensed:'Condensed'});
+  document.querySelector('.connection strong').textContent='Browser edition';
+  $('connection').textContent='180 dpi';
+  $('help').title='Labelbench help';
+  $('help').setAttribute('aria-label','Labelbench help');
+  $('guideTitle').textContent='Design and export';
+  document.querySelector('.settings h2').textContent='Export';
+  document.querySelector('.queue h2').firstChild.nodeValue='Label queue ';
+  document.querySelector('#empty p').textContent='Collect labels for a sheet or USB printing.';
+  $('hint').textContent='Download a PNG or open the design in the local app for USB printing.';
+  $('printAll').innerHTML=icon('download')+'Download sheet';
+  $('localLabel').onclick=()=>openLocal([{...current(),copies:+$('copies').value}],'label');
+  $('localQueue').onclick=()=>openLocal(queue.map(({src,...d})=>d),'queue');
+  $('print').onclick=()=>web.download([{...current(),src:preview.src,copies:+$('copies').value}]).catch(exportError);
+  $('printAll').onclick=()=>web.download(queue.slice()).catch(exportError);
+}
+function exportError(){
+  notify('Could not export this image. Try fewer copies or a smaller sheet.',true);
+}
+// The fragment is read only by the local editor. No cross-origin printer API,
+// automatic imports, print commands or remote images.
+function openLocal(items,kind){
+  const data=encodeURIComponent(JSON.stringify({kind,items}));
+  window.open('http://127.0.0.1:7710/#labelbench='+data,'_blank','noopener,noreferrer');
+}
+function reviewDesign(items,batch){
+  const dialog=$('review'),list=$('reviewList');
+  $('reviewTitle').textContent=batch?'Review '+amount(count(items)):'Review label';
+  $('reviewHint').textContent=(batch?'Add these designs to your local queue.':'Loading this label replaces the current draft.')+' Nothing prints until you choose Print.';
+  $('acceptImport').textContent=batch?'Add to queue':'Load label';
+  list.replaceChildren();
+  for(const item of items){
+    const row=document.createElement('div'),image=document.createElement('img'),caption=document.createElement('p');
+    image.src=item.src;image.alt=describe(item);
+    caption.textContent=item.copies+' × '+item.length+' mm on '+mm(item.tape)+' mm tape';
+    row.append(image,caption);list.append(row);
+  }
+  return new Promise(resolve=>{
+    dialog.onclose=()=>resolve(dialog.returnValue==='accept');
+    $('cancelImport').onclick=()=>dialog.close('cancel');
+    $('acceptImport').onclick=()=>dialog.close('accept');
+    dialog.returnValue='cancel';
+    dialog.showModal();
+  });
+}
+async function receiveDesign(){
+  const prefix='#labelbench=';
+  if(!location.hash.startsWith(prefix))return;
+  const data=location.hash.slice(prefix.length);
+  history.replaceState(null,'',location.pathname);
+  const invalid='Cannot open these labels. Check the design and update the local app.';
+  try{
+    if(data.length>300000)throw Error(invalid);
+    const {kind,items}=JSON.parse(decodeURIComponent(data));
+    if(!['label','queue'].includes(kind)||!Array.isArray(items)||!items.length||items.length>99||
+        (kind==='label'&&items.length!==1)||items.some(d=>d.art!=='alch'||d.tape!==items[0].tape||
+        !Number.isInteger(d.copies)||d.copies<1)||count(items)>99)throw Error(invalid);
+    const batch=kind==='queue';
+    if(ticket||running||submitting)throw Error('Finish the current job before opening another design.');
+    if(batch&&queue.length&&(queue[0].tape!==items[0].tape||count(items)+count(queue)>99)){
+      throw Error('Finish your local queue first. The new batch needs the same tape and room for all copies.');
+    }
+    const checked=[];
+    for(const input of items){
+      const {art,part,text,front,side,view,tape,length,copies,layout,hiddenView,connectorKey,motionKey}=input;
+      const item={art,part,text,front,side,view,tape,length,copies,layout};
+      if(!front&&part==='motion'&&Object.hasOwn(catalog.motion,motionKey))Object.assign(item,{motionKey,hiddenView});
+      if(!front&&part==='connectors'&&Object.hasOwn(catalog.connectors,connectorKey))Object.assign(item,{connectorKey,hiddenView});
+      const {src}=await request('preview',item);
+      checked.push({...item,src});
+    }
+    if(!await reviewDesign(checked,batch))return;
+    if(!batch){reuse(checked[0]);$('copies').value=checked[0].copies;buttons();return}
+    if(ticket||running||submitting||count(checked)+count(queue)>99||queue.length&&queue[0].tape!==checked[0].tape)
+      throw Error('The local queue changed. Please open this batch again.');
+    queue.push(...checked);storeQueue();notify('Added '+amount(count(checked))+' to your local queue.');
+  }catch(e){notify(e instanceof SyntaxError?invalid:e.message,true)}
+}
 function bind(){
   bindLayout();
   $('reset').onclick=()=>{const tape=+$('tape').value;draft=defaults();draft.tape=tape;$('copies').value=1;loadInputs()};
@@ -696,10 +793,10 @@ function bind(){
   $('add').onclick=add;
   $('clear').onclick=()=>{if(confirm('Remove all '+amount(count(queue))+' from this queue?')){queue=[];storeQueue()}};
   $('released').onclick=async()=>{try{await request('released',{});$('held').hidden=true}catch{notify('Cannot reach the local server.',true)}};
-  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('stage').classList.contains('large')&&!$('guide').open)toggleLarge()});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('stage').classList.contains('large')&&!document.querySelector('dialog[open]'))toggleLarge()});
   window.addEventListener('storage',e=>{
-    if(e.key==='bench.queue'){queue=read('queue',[]);drawQueue()}
-    if(e.key==='bench.ticket'){ticket=read('ticket',null);refresh()}
+    if(e.key===storagePrefix+'queue'){queue=read('queue',[]);drawQueue()}
+    if(e.key===storagePrefix+'ticket'){ticket=read('ticket',null);refresh()}
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 }
@@ -707,6 +804,8 @@ async function start(){
   catalog=await request('catalogue');
   ({parts,icons}=catalog);indexConnectors();
   draft=defaults(read('draft',{}));
-  bind();loadInputs();drawQueue();await refresh();
+  bind();if(web)configureWeb();
+  loadInputs();drawQueue();await refresh();
+  if(!web)await receiveDesign();
 }
-start().catch(e=>{console.error(e);$('problem').textContent='Reopen Labelbench on this Mac, then reload the page.'});
+start().catch(e=>{console.error(e);$('problem').textContent=web?'Cannot load Labelbench. Reload this page.':'Reopen Labelbench on this Mac, then reload the page.'});

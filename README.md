@@ -1,6 +1,14 @@
 # Labelbench
 
-Open [Labelbench](http://127.0.0.1:7710/) on this Mac. If the page is unavailable, double-click **Open Labelbench.command** in Finder. Leave its Terminal window open while working. To stop a server you launched this way, wait for the queue to finish and press Control-C in that window.
+Design labels for Gridfinity bins with editable SVG artwork and a Brother PT-P710BT.
+
+**[Open the browser editor](https://justgook.github.io/label/)** to design labels and download 180 dpi PNGs. **Download sheet** exports the queue with its copy counts. Each label keeps its own length. The gray areas separate the labels. Browser text can vary slightly with the fonts available on your device.
+
+For USB printing, [start the Mac app](#local-setup). In the browser editor, choose **Open in local app** or **Open queue in local app**. The design travels in a URL fragment. The Mac asks for confirmation before replacing a draft or adding to a queue. Check the Mac preview before printing. Your online and local queues are separate.
+
+## Mac editor
+
+Open [Labelbench](http://127.0.0.1:7710/) on your Mac. If the page is unavailable, double-click **Open Labelbench.command** in Finder. Leave its Terminal window open while working. To stop a server you launched this way, wait for the queue to finish and press Control-C in that window.
 
 ## Print a bin label
 
@@ -53,8 +61,26 @@ If a print stops unexpectedly, check what came out before retrying. The queue st
 
 ## Local setup
 
+On macOS, install Python 3, Pillow, resvg and libusb. The print renderer uses Arial Bold, Arial Narrow Bold and DIN Condensed Bold from the macOS Supplemental fonts folder. If using Homebrew, a fresh checkout can be started with the following commands.
+
+```sh
+git clone --branch release https://github.com/justgook/label.git
+cd label
+brew install python resvg libusb
+python3 -m venv .venv
+.venv/bin/python -m pip install Pillow
+.venv/bin/python -B server.py --open
+```
+
 Labelbench listens on 127.0.0.1 only. The draft, queue and hold preference are saved in the current browser on this Mac. Use the same browser and address to see them again. A new window in another browser starts with a separate queue. No sign-in or Brother software is needed.
 
 This version uses the Mac’s existing Python 3, Pillow, resvg, libusb and Arial Bold. It targets the Brother PT-P710BT over USB with standard 3.5, 6, 9, 12, 18 and 24 mm TZe tapes. The earlier 6 mm button-head design was verified on the printer. The SVG artwork, other widths and multi-label behavior were checked in software.
 
 See the [Brother Raster Command Reference](https://download.brother.com/welcome/docp100064/cv_pte550wp750wp710bt_eng_raster_102.pdf) and [Brother’s feed and cut instructions](https://support.brother.com/g/b/sp/faqend.aspx?c=as_ot+&faqid=faqp00010402_003&lang=en&prod=p710bteas).
+
+
+## GitHub Pages
+
+[Publish Labelbench](.github/workflows/pages.yml) runs catalogue tests and builds the site on pull requests. Pushes to `release` also deploy `_site/` to GitHub Pages. The web build contains the editor, a static SVG catalogue and a browser renderer. The USB server stays local.
+
+To reproduce the web build with Python and Pillow, run `python3 build_site.py` and then `python3 -m http.server 8000 --bind 127.0.0.1 --directory _site`. Open [the test site](http://127.0.0.1:8000/). Run `python3 -m unittest -v` for catalogue checks. On a Mac with resvg installed the tests also render each connector at 35 × 6 mm without accessing a printer.
