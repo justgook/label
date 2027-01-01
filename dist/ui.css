@@ -374,8 +374,8 @@ dialog p{font-size:.94rem}
 }
 
 body:not(.web) .webOnly,.web .localOnly{display:none}
-button.webOnly{width:100%;margin:12px 0 0;color:#505964}
-button.webOnly:hover{color:#c53b04}
+button.link.webOnly{width:100%;margin:12px 0 0;color:#505964}
+button.link.webOnly:hover{color:#c53b04}
 @media(min-width:452px) and (max-width:660px){
   .web .settings .titlebar,.web .settings button.webOnly{grid-column:span 2;justify-content:center;margin:0}
 }
@@ -386,3 +386,17 @@ button.webOnly:hover{color:#c53b04}
 #reviewList p{margin-top:8px;font-size:.81rem}
 .reviewButtons{display:flex;gap:12px;margin-top:18px}
 .reviewButtons .btn{margin:0}
+
+.usb{font-size:.875rem;gap:6px;border-radius:8px;padding:7px 11px;background:var(--faint);border:1px solid #ffc9b0;color:#a63408;white-space:nowrap}
+.usb:hover:not(:disabled){background:#ffe5d7}
+.usb svg{width:17px;height:17px}
+@media(max-width:660px){
+  .web .connection{display:none}
+  .usb{font-size:.8rem;margin-left:auto;padding:6px 8px}
+  .web .settings #hint{display:block}
+}
+@media(max-width:375px){
+  .usb svg{display:none}
+  .web h1{font-size:1.04rem}
+  .web h1 img{width:26px;height:26px}
+}

@@ -10,13 +10,13 @@ ROOT = Path(__file__).resolve().parent
 def build():
     source, target = ROOT/'dist', ROOT/'_site'
     target.mkdir(exist_ok=True)
-    for name in ('app.js', 'web.js', 'brand.svg', 'ui.css'):
+    for name in ('app.js', 'web.js', 'usb.js', 'brand.svg', 'ui.css'):
         shutil.copyfile(source/name, target/name)
     html = (source/'index.html').read_text(encoding='utf-8')
     marker = '<script defer src="./app.js">'
     if html.count(marker) != 1:
         raise ValueError('Missing app entry point')
-    html = html.replace(marker, '<script defer src="./web.js"></script>'+marker)
+    html = html.replace(marker, '<script defer src="./usb.js"></script><script defer src="./web.js"></script>'+marker)
     html = html.replace('Labelbench — PT-P710BT', 'Labelbench — Hardware labels')
     (target/'index.html').write_text(html, encoding='utf-8')
     data = dict(labels.catalogue(), ratios=vectors.RATIOS,

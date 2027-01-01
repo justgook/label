@@ -3,6 +3,7 @@ const web=window.webRenderer;
 const storagePrefix=web?'labelbench.web.':'bench.';
 const $=id=>document.getElementById(id);
 const paths={
+  usb:'M12 19V3m-3 3 3-3 3 3 M12 16l-6-5V8 M12 13l6-5V5 M4.5 7a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0 M16.5 3.5h3v3h-3z M10 20a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   download:'M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5',
   sliders:'M3 7h3m5 0h10 M3 17h10m5 0h3 M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
   left:'M4 4v16 M8 8h12 M8 12h8 M8 16h12',
@@ -126,7 +127,7 @@ function notify(text,error=false,permanent=false){
 async function request(path,data){
   if(web){
     if(path==='preview')return web.render(data,catalog);
-    if(path!=='catalogue')throw Error('USB printing is available in the local app.');
+    if(path!=='catalogue')throw Error('Unavailable browser operation.');
     const res=await fetch('./catalogue.json');
     if(!res.ok)throw Error('Cannot load the artwork.');
     return res.json();
@@ -551,8 +552,13 @@ function buttons(){
   $('clear').disabled=busy;
   $('queue').querySelectorAll('button').forEach(b=>b.disabled=busy||b.hasAttribute('data-limit'));
   if(web){
-    $('print').disabled=$('localLabel').disabled=!good;
-    $('printAll').disabled=$('localQueue').disabled=!total;
+    $('usb').disabled=busy||checking;
+    $('localLabel').disabled=busy||!good;
+    $('localQueue').disabled=busy||!total;
+  }
+  if(web&&!webPrinter){
+    $('print').disabled=busy||checking||!good;
+    $('printAll').disabled=busy||checking||!total;
     $('print').innerHTML=icon('download')+(n>1?'Download '+n+' copies':'Download PNG');
     return;
   }
@@ -564,7 +570,7 @@ function buttons(){
   $('hold').disabled=busy;
   $('recheck').disabled=busy||checking;
   $('led').className=busy?'busy':device.online?'on':'';
-  $('connection').textContent=busy?'Printing…':device.online?mm(device.tape)+' mm · '+device.colour:checking?'Checking USB…':'Offline';
+  $('connection').textContent=busy?'Printing…':checking?'Checking USB…':device.online?mm(device.tape)+' mm · '+device.colour:'Offline';
   $('connection').parentElement.title=device.online?'USB connected · '+$('connection').textContent:'Connect using USB';
   $('print').innerHTML=icon('printer')+(busy?'Printing…':n>1?'Print '+n+' copies':'Print now');
 }
@@ -686,24 +692,110 @@ async function sendLabels(batch){
     }
   }finally{submitting=false;buttons()}
 }
+let webPrinter=null;
 function configureWeb(){
   document.body.classList.add('web');
-  $('recheck').hidden=$('led').hidden=$('hold').parentElement.hidden=true;
   Object.assign(formats,{standard:'Bold',narrow:'Narrow',condensed:'Condensed'});
-  document.querySelector('.connection strong').textContent='Browser edition';
-  $('connection').textContent='180 dpi';
   $('help').title='Labelbench help';
   $('help').setAttribute('aria-label','Labelbench help');
-  $('guideTitle').textContent='Design and export';
-  document.querySelector('.settings h2').textContent='Export';
-  document.querySelector('.queue h2').firstChild.nodeValue='Label queue ';
-  document.querySelector('#empty p').textContent='Collect labels for a sheet or USB printing.';
-  $('hint').textContent='Download a PNG or open the design in the local app for USB printing.';
-  $('printAll').innerHTML=icon('download')+'Download sheet';
-  $('localLabel').onclick=()=>openLocal([{...current(),copies:+$('copies').value}],'label');
-  $('localQueue').onclick=()=>openLocal(queue.map(({src,...d})=>d),'queue');
-  $('print').onclick=()=>web.download([{...current(),src:preview.src,copies:+$('copies').value}]).catch(exportError);
-  $('printAll').onclick=()=>web.download(queue.slice()).catch(exportError);
+  $('guideTitle').textContent='Printing and export';
+  $('usb').hidden=!navigator.usb;
+  $('usb').onclick=()=>webPrinter?forgetPrinter():connectUSB(true);
+  $('recheck').onclick=()=>connectUSB(false);
+  $('released').onclick=()=>{$('held').hidden=true;save('heldUSB',false)};
+  $('held').hidden=!read('heldUSB',false);
+  $('print').onclick=()=>webPrinter?printUSB(false):download(false);
+  $('printAll').onclick=()=>webPrinter?printUSB(true):download(true);
+  $('localLabel').onclick=()=>webPrinter?download(false):openLocal([{...current(),copies:+$('copies').value}],'label');
+  $('localQueue').onclick=()=>webPrinter?download(true):openLocal(queue.map(({src,...d})=>d),'queue');
+  navigator.usb?.addEventListener('disconnect',event=>{
+    if(event.device===webPrinter){
+      forgetPrinter();
+      notify('Cube disconnected. Reconnect the USB cable and choose Connect USB.',true);
+    }
+  });
+  window.addEventListener('beforeunload',event=>{
+    if(submitting){event.preventDefault();event.returnValue=true}
+  });
+  webMode();
+}
+function download(batch){
+  const items=batch?queue.slice():[{...current(),src:preview.src,copies:+$('copies').value}];
+  return web.download(items).catch(exportError);
+}
+function webMode(){
+  const connected=!!webPrinter;
+  $('usb').innerHTML=icon('usb')+(connected?'Disconnect':'Connect USB');
+  $('recheck').hidden=$('led').hidden=$('hold').parentElement.hidden=!connected;
+  document.querySelector('.connection strong').textContent=connected?'PT-P710BT':'Browser edition';
+  document.querySelector('.settings h2').textContent=connected?'Print':'Export';
+  document.querySelector('.queue h2').firstChild.nodeValue=connected?'Print queue ':'Label queue ';
+  document.querySelector('#empty p').textContent=connected?'Group labels to save tape.':'Collect labels for a sheet or USB printing.';
+  $('printAll').innerHTML=connected?icon('printer')+'Print queue':icon('download')+'Download sheet';
+  $('localLabel').innerHTML=connected?icon('download')+'Download PNG':icon('printer')+'Open in local app';
+  $('localQueue').innerHTML=connected?icon('download')+'Download sheet':icon('printer')+'Open queue in local app';
+  if(connected){updateHold();return}
+  $('connection').textContent='180 dpi';
+  $('connection').parentElement.removeAttribute('title');
+  $('printerError').hidden=true;$('qhint').textContent='';
+  $('hint').textContent=navigator.usb?'Choose Connect USB to print directly to your PT-P710BT.':
+    'For direct USB printing, open this page in desktop Chrome or Edge. You can also download a PNG or use the Mac app.';
+}
+function forgetPrinter(){
+  webPrinter=null;device={};
+  $('notice').hidden=true;
+  webMode();buttons();
+}
+async function connectUSB(choose){
+  if(checking||submitting)return;
+  checking=true;buttons();
+  try{
+    if(choose){
+      webPrinter=await CubeUSB.choose(navigator.usb);
+      webMode();buttons();
+    }
+    const selected=webPrinter;
+    const status=await CubeUSB.status(selected);
+    if(webPrinter!==selected)return;
+    device=status;
+    if(!choose||(!queue.length&&!draft.manualTape)){
+      draft.manualTape=false;
+      $('tape').value=status.tape;schedule();
+    }
+    notify('Cube ready · '+mm(device.tape)+' mm · '+device.colour);
+  }catch(error){
+    if(webPrinter)device={online:false,error:error.message+' Refresh USB status to try again.'};
+    else if(error.name!=='NotFoundError')notify('Cannot select the Cube. Check USB permissions in Chrome or Edge.',true);
+  }finally{checking=false;buttons()}
+}
+async function printUSB(batch){
+  if(!webPrinter||checking||submitting||$(batch?'printAll':'print').disabled)return;
+  if(!batch&&lastGood!==JSON.stringify(current()))return;
+  const selected=webPrinter,hold=$('hold').checked;
+  const items=batch?queue.map(item=>({...item})):[{...current(),src:preview.src,copies:+$('copies').value}];
+  const snapshot=JSON.stringify(items);
+  submitting=true;buttons();
+  try{
+    const rasters=await Promise.all(items.map(item=>web.raster(item,catalog)));
+    if(selected!==webPrinter)throw Error('Cube disconnected.');
+    const send=()=>CubeUSB.print(selected,rasters,hold,(page,total)=>{
+      notify('Printing '+page+' of '+total+'…',false,true);
+    });
+    const status=navigator.locks?await navigator.locks.request('labelbench-pt-p710bt',{ifAvailable:true},lock=>{
+      if(!lock)throw Error('Another tab is printing. Wait until it finishes.');
+      return send();
+    }):await send();
+    if(selected===webPrinter)device=status;
+    if(batch){
+      queue=read('queue',queue);
+      if(JSON.stringify(queue)===snapshot){queue=[];storeQueue()}
+    }
+    $('held').hidden=!hold;save('heldUSB',hold);
+    notify(amount(count(items))+' printed.'+(hold?' Last label held.':''));
+  }catch(error){
+    if(selected===webPrinter)device={online:false,error:error.message+' Refresh USB status before printing.'};
+    notify(error.message,true);
+  }finally{submitting=false;buttons()}
 }
 function exportError(){
   notify('Could not export this image. Try fewer copies or a smaller sheet.',true);

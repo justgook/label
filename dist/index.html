@@ -9,6 +9,7 @@
   <h1><img src="./brand.svg" alt="" width="38" height="38">Labelbench</h1>
   <div class="connection"><span id="led"></span><strong>PT-P710BT</strong><span id="connection">Checking USB…</span></div>
   <button class="bare" id="recheck" aria-label="Refresh USB status" title="Refresh USB status"><i data-icon="refresh"></i></button>
+  <button class="usb webOnly" id="usb" hidden>Connect USB</button>
   <div class="divider"></div>
   <button class="bare" id="help" aria-label="Printing help" title="Printing help"><i data-icon="help"></i></button>
 </div></header>
@@ -100,8 +101,12 @@
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
 <div class="titlebar"><h2 id="guideTitle">Printing with your Cube</h2><button class="bare" id="close" aria-label="Close help"><i data-icon="close"></i></button></div>
-<div class="webOnly"><h3>Export a label or sheet</h3><p>Download a 180 dpi PNG or collect labels of one width in the queue. Download sheet includes all the copies in the queue. Your designs stay in this browser.</p>
-<h3>Print over USB</h3><p>On your Mac, start <a href="https://github.com/justgook/label/tree/release#local-setup" target="_blank" rel="noopener noreferrer">the local app</a>. Choose Open in local app or Open queue in local app here. Review the final preview on the Mac before printing. Browser lettering may differ slightly.</p></div>
+<div class="webOnly"><h3>Print directly over USB</h3>
+<p>Open this page in desktop Chrome or Edge. Power on the Brother PT-P710BT and plug it in with a USB data cable. Choose Connect USB and select your printer in the browser. Labelbench reads the tape without printing. No local server is needed.</p>
+<p>Check the preview, then choose Print now or Print queue. Stay on this page until printing finishes. Hold last label leaves the last cut pending until your next job. To release it manually, press the Cube’s power button twice quickly.</p>
+<p>Refresh the USB status after changing a cassette. If the printer is busy, close other printing software and wait for any active jobs. Disconnect returns to export mode. You can revoke USB permission in your browser’s site settings.</p>
+<h3>Export a label or sheet</h3><p>Download a 180 dpi PNG or collect labels of one width in the queue. Download sheet includes all the copies in the queue. Your designs stay in this browser.</p>
+<h3>Optional Mac app</h3><p>In export mode, you can also use <a href="https://github.com/justgook/label/tree/release#local-setup" target="_blank" rel="noopener noreferrer">the local app</a>. Start it on your Mac and choose Open in local app or Open queue in local app here. Review the final preview on the Mac before printing. Browser lettering may differ slightly.</p></div>
 <div class="localOnly"><h3>Connect over USB</h3><p>Power on the PT-P710BT, plug in a data cable and click refresh in the header. Labelbench reads the tape and sends labels directly from this Mac. You can design and queue while offline.</p></div>
 <h3>Design for the shelf</h3><p>The 35 mm default leaves 1–1.5 mm per side on a 37–38 mm shelf. Dimensions are nominal. Text shrinks to fit. Use the switches to hide the artwork for text-only labels.</p>
 <h3>Choose a part</h3><p>Hover over an icon or use Tab to see its name. For screws, choose a drive and one head profile from either the Machine or Wood row. Hex and flange heads automatically pair with their matching drives. Nuts show both views when available. Choose Top or Side for a single view. Washers and wing nuts use a single drawing. Inserts start with the original center knurl. Select End knurl for a smooth middle and two textured ends.</p>

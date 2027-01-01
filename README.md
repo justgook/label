@@ -2,9 +2,24 @@
 
 Design labels for Gridfinity bins with editable SVG artwork and a Brother PT-P710BT.
 
-**[Open the browser editor](https://justgook.github.io/label/)** to design labels and download 180 dpi PNGs. **Download sheet** exports the queue with its copy counts. Each label keeps its own length. The gray areas separate the labels. Browser text can vary slightly with the fonts available on your device.
+**[Open Labelbench](https://justgook.github.io/label/)** in desktop Chrome or Edge for direct printing over USB. The browser edition handles design, preview, printing and export without installing a server or Brother software.
 
-For USB printing, [start the Mac app](#local-setup). In the browser editor, choose **Open in local app** or **Open queue in local app**. The design travels in a URL fragment. The Mac asks for confirmation before replacing a draft or adding to a queue. Check the Mac preview before printing. Your online and local queues are separate.
+## Print directly from the browser
+
+1. Turn on the PT-P710BT and plug it into the computer with a USB data cable.
+2. Click **Connect USB** and select the Brother PT-P710BT in the browser chooser. The app reads the tape status without feeding tape. Confirm the tape width, then check the preview.
+3. Choose **Print now** or **Add to queue** and **Print queue**. Keep the tab open until the Cube reports completion. **Hold last label** works with both buttons.
+4. Use **Refresh USB status** after changing the tape. **Disconnect** returns to export mode. Revoke USB permission in your browser’s site settings if needed.
+
+[WebUSB](https://developer.chrome.com/docs/capabilities/usb) requires a supported browser and a secure page. Use the hosted HTTPS page or localhost. The chooser filters for Brother USB ID `04f9:20af`. The app claims the interface only while reading status or sending a job. If another tab, app or system driver has claimed the interface, wait for that job to finish or close the competing app. If a job is interrupted, check the tape and remove any completed copies from the queue before retrying.
+
+Labelbench sends the preview dots directly to the Cube. The editor keeps drafts and queues in this browser. The browser and Mac queues are separate. Browser text can vary slightly with the fonts available on your device.
+
+## Other ways to use the editor
+
+**Download PNG** saves a 180 dpi label. **Download sheet** exports the queue with its copy counts. Each label keeps its own length. The gray areas separate the labels.
+
+The [optional Mac app](#local-setup) supports browsers without WebUSB. In export mode, choose **Open in local app** or **Open queue in local app**. The design travels in a URL fragment. The Mac asks for confirmation before replacing a draft or adding to a queue. Check the Mac preview before printing.
 
 ## Mac editor
 
@@ -81,6 +96,9 @@ See the [Brother Raster Command Reference](https://download.brother.com/welcome/
 
 ## GitHub Pages
 
-[Publish Labelbench](.github/workflows/pages.yml) runs catalogue tests and builds the site on pull requests. Pushes to `release` also deploy `_site/` to GitHub Pages. The web build contains the editor, a static SVG catalogue and a browser renderer. The USB server stays local.
+[Publish Labelbench](.github/workflows/pages.yml) runs catalogue tests and builds the site on pull requests. Pushes to `release` also deploy `_site/` to GitHub Pages. The web build contains the editor, a static SVG catalogue, a browser renderer and the WebUSB driver. The optional Python USB server stays local.
 
 To reproduce the web build with Python and Pillow, run `python3 build_site.py` and then `python3 -m http.server 8000 --bind 127.0.0.1 --directory _site`. Open [the test site](http://127.0.0.1:8000/). Run `python3 -m unittest -v` for catalogue checks. On a Mac with resvg installed the tests also render each connector at 35 × 6 mm without accessing a printer.
+
+
+Run `node --test test_webusb.cjs` to simulate USB status, printing, error and disconnection handling. With Node installed, `python3 -m unittest -v` also compares browser and Python printer bytes across all six tape widths, several label lengths and every first, last and hold combination. These tests do not operate physical hardware.

@@ -141,5 +141,22 @@ window.webRenderer=(()=>{
     a.download='Labelbench-'+(copies.length===1?items[0].length+'mm':copies.length+'-labels')+'.png';
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   }
-  return {render,download};
+  // Extract exactly the visible print dots, including saved queue thumbnails.
+  // Leave the physical feed margins and non-printable edges to the printer.
+  async function raster({src,tape,length,copies},catalog){
+    if(!Number.isInteger(length)||length<26||length>150||!Number.isInteger(tape)||!catalog.dots[tape]||
+        typeof src!=='string'||!src.startsWith('data:image/png;base64,'))
+      throw Error('Invalid label preview. Recreate this label before printing.');
+    const img=await loadImage(src);
+    const height=catalog.dots[tape],width=dots(length)-2*margin;
+    if(img.naturalWidth!==width+2*margin||img.naturalHeight!==catalog.paper[tape])
+      throw Error('The saved preview size is incorrect. Recreate this label before printing.');
+    const ctx=canvas(width,height);
+    ctx.drawImage(img,-margin,-((img.naturalHeight-height)>>1));
+    const pixels=ctx.getImageData(0,0,width,height).data,ink=new Uint8Array(width*height);
+    for(let i=0;i<ink.length;i++)ink[i]=pixels[4*i]<128?1:0;
+    if(!ink.includes(1))throw Error('This label has no printable dots.');
+    return {tape,width,ink,copies};
+  }
+  return {render,download,raster};
 })();
